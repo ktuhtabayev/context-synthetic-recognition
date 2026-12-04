@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/). Each milestone is a minor versio
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-04 — Exact values: no rounding in computations
+
 Exact values: no computed value is rounded any more (ADR-097). Every distance, score, statistic
 and percentage is the IEEE-754 double the arithmetic gives; only the printed forms shorten it.
 
