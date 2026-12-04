@@ -5,6 +5,10 @@ of the agglomerative algorithm and its two switches from the *Parameters* sheet,
 object typed on the new-object sheet. The package fits the CS-model, classifies the new object and
 every training object, and the map (:func:`workbook_checks`) compares every computed cell with the
 workbook's cached values.
+
+The workbook rounds the scores score₁ − score₂ to 10 decimals before AUC and ROC; the package
+does not (ADR-097). On the workbook's data this breaks one tie, and the 13 cells it changes are
+:data:`RECORDED` — every number in it comes from a run of the package on the workbook.
 """
 
 from __future__ import annotations
@@ -30,6 +34,7 @@ from context_synthetic_recognition.services.sensitivity import switch_sensitivit
 from context_synthetic_recognition.services.validation import sheets
 from context_synthetic_recognition.services.validation.checks import (
     Check,
+    RecordedDifference,
     ValidationError,
     ValidationReport,
     find_sheet,
@@ -55,6 +60,28 @@ from context_synthetic_recognition.services.validation.subject import (
 
 PARAMETERS = "Parameters"
 NEW_OBJECT = sheets.NEW_OBJECT
+
+EXACT_SCORES = (
+    "the scores are not rounded (ADR-097): 0 − 1/6 of S₃ lies one unit in the last place below "
+    "0.5 − 2/3 of S₂, S₆, S₇ … S₁₀, so S₂ and S₆ beat S₃ instead of tying with it"
+)
+"""Why the cells of :data:`RECORDED` differ."""
+_AUC = RecordedDifference(2 / 3, 17 / 24, EXACT_SCORES)
+_PAIRS = RecordedDifference(2.5, 3.0, EXACT_SCORES)
+_FPR = RecordedDifference(1.0, 5 / 6, EXACT_SCORES)
+RECORDED: dict[tuple[str, str], RecordedDifference] = {
+    # the resubstitution AUC of the settings with running class means (passes 1 and 2)
+    (sheets.SWITCHES, "G53"): _AUC,
+    (sheets.SWITCHES, "G54"): _AUC,
+    (sheets.SENSITIVITY, "H9"): _AUC,
+    (sheets.SENSITIVITY, "H10"): _AUC,
+    # resubstitution: the pairs S₂ and S₆ win, the AUC, the FPR at the six thresholds 0.5 − 2/3
+    (sheets.ROC, "D6"): _PAIRS,
+    (sheets.ROC, "D10"): _PAIRS,
+    (sheets.ROC, "D15"): _AUC,
+    **{(sheets.ROC, f"C{row}"): _FPR for row in range(22, 28)},
+}
+"""The cells where the package differs from the experiment workbook on purpose (ADR-097)."""
 
 
 @dataclass(frozen=True)
@@ -238,7 +265,6 @@ def experiment_subject(
         model,
         new_object,
         model.classify_training(),
-        chosen.evaluation.score_decimals,
         evaluation,
     )
     return subject, notes
@@ -254,5 +280,5 @@ def validate_experiment(
         DatasetError: The *Dataset* sheet cannot be read.
     """
     subject, notes = experiment_subject(file, workbook, config)
-    results = run_checks(workbook_checks(), workbook, subject, tolerance, file.name)
+    results = run_checks(workbook_checks(), workbook, subject, tolerance, file.name, RECORDED)
     return ValidationReport(str(file), tolerance, results, "experiment", tuple(notes))

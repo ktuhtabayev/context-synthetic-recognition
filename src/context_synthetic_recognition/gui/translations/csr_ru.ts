@@ -208,10 +208,6 @@
         <translation>T: идентификаторы объектов, отложенных до R-IPS, через запятую (E₁ = E₀ ∖ T)</translation>
     </message>
     <message>
-        <source>Distances are rounded to this many decimals so that equal distances tie exactly</source>
-        <translation>Расстояния округляются до этого числа знаков, чтобы равные расстояния совпадали точно</translation>
-    </message>
-    <message>
         <source>Skip operators whose feature subset is empty</source>
         <translation>Пропускать операторы без признаков</translation>
     </message>
@@ -384,10 +380,6 @@
         <translation>Обучающая и тестовая выборки протоколов rips и nested-cross-validation (Определение 3).</translation>
     </message>
     <message>
-        <source>Distance decimals</source>
-        <translation>Знаков в расстояниях</translation>
-    </message>
-    <message>
         <source>Rule</source>
         <translation>Правило</translation>
     </message>
@@ -418,10 +410,6 @@
     <message>
         <source>Positive class</source>
         <translation>Положительный класс</translation>
-    </message>
-    <message>
-        <source>Score decimals</source>
-        <translation>Знаков в оценках</translation>
     </message>
     <message>
         <source>Name</source>
@@ -600,8 +588,8 @@
         <translation>Ничего</translation>
     </message>
     <message>
-        <source>Decimals in Markdown, LaTeX and the report</source>
-        <translation>Знаков после запятой в Markdown, LaTeX и отчёте</translation>
+        <source>Decimals shown in Markdown, LaTeX and the report; the values are not rounded</source>
+        <translation>Знаков после запятой в Markdown, LaTeX и отчёте; сами значения не округляются</translation>
     </message>
     <message>
         <source>Resolution of the PNG figures</source>

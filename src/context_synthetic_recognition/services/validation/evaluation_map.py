@@ -246,12 +246,12 @@ def _scores(s: ExperimentSubject, loo: bool) -> np.ndarray:
 
 
 def _roc_table(s: ExperimentSubject, loo: bool) -> tuple[Grid, Grid, Grid]:
-    curve = roc_curve(_scores(s, loo), _truth(s), POSITIVE, s.score_decimals)
-    rounded = np.round(_scores(s, loo), s.score_decimals)
+    scores = _scores(s, loo)
+    curve = roc_curve(scores, _truth(s), POSITIVE)
     classes = _classes(s)
     objects: Grid = [
         [
-            float(rounded[t]),
+            float(scores[t]),
             classes[t],
             DASH if np.isnan(curve.pairs_won[t]) else float(curve.pairs_won[t]),
         ]

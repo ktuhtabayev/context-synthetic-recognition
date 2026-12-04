@@ -102,8 +102,8 @@ class ExperimentResult:
         return predictions.metrics(self.positive)
 
     def auc(self, predictions: MethodPredictions) -> float:
-        """AUC of a method (scores rounded to ``evaluation.score_decimals``)."""
-        return predictions.roc(self.positive, self.config.evaluation.score_decimals).auc
+        """AUC of a method (on the scores as computed, ADR-097)."""
+        return predictions.roc(self.positive).auc
 
 
 def run_experiment(
@@ -406,7 +406,7 @@ def _differences(stored: dict[str, Any], result: ExperimentResult) -> list[str]:
     for protocol, entry in stored.get("protocols", {}).items():
         before = entry.get("methods", {}).get("CS-model", {}).get("accuracy")
         now = repeated["protocols"].get(protocol, {}).get("methods", {}).get("CS-model", {})
-        if before is not None and now and abs(before - now["accuracy"]) > 1e-12:
+        if before is not None and now and before != now["accuracy"]:
             differences.append(
                 f"{protocol}: accuracy stored {before:.6g}, repeated {now['accuracy']:.6g}"
             )

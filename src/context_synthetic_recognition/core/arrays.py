@@ -28,6 +28,21 @@ def freeze_fields(obj: object) -> None:
             value.setflags(write=False)
 
 
+def ordered_sum(values: npt.ArrayLike, axis: int = 0) -> FloatArray:
+    """The sum along ``axis``, added one slice at a time in index order (ADR-097).
+
+    numpy's own ``sum`` adds in pairs, in an order that depends on the shape and the memory
+    layout of the array, and Python's built-in ``sum`` compensates the rounding of floats since
+    Python 3.12; adding slice after slice gives the same IEEE-754 result for the same values,
+    whether they come as a copy, a view or a slice of a larger array, on every Python version.
+    """
+    moved = np.moveaxis(np.asarray(values, dtype=np.float64), axis, 0)
+    total = np.zeros(moved.shape[1:])
+    for part in moved:
+        total += part
+    return total
+
+
 def as_float_matrix(values: npt.ArrayLike, what: str = "X") -> FloatArray:
     """A 2-D float64 copy of ``values``.
 

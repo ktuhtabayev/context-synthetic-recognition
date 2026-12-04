@@ -53,7 +53,7 @@ def test_an_operator_can_use_its_own_normalization(experiment: Dataset) -> None:
     assert (zhuravlyov.normalizer, euclid.normalizer) == ("minmax", "none")
     quantitative = np.flatnonzero(experiment.quantitative)
     X = experiment.X[:, quantitative]
-    expected = METRICS.get("euclidean")(X, X, np.ones(X.shape[1], dtype=bool), 10, None)
+    expected = METRICS.get("euclidean")(X, X, np.ones(X.shape[1], dtype=bool), None)
     assert np.array_equal(euclid.distances, expected)
     # the default operator is unaffected, and a training object keeps its row through represent()
     assert psi.scalings[0] is psi.scaling

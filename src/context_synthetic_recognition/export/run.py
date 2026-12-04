@@ -11,7 +11,8 @@ Formats (registry :data:`EXPORTERS`; ``all`` selects every one):
     ``trace.json`` — the same tables in one file, with the run's identification.
 ``markdown``, ``latex``
     ``markdown/<key>.md`` (+ ``tables.md``), ``latex/<key>.tex`` (+ ``all-tables.tex``) — the
-    tables for the article, rounded; tables too large for a page are left to the CSV export.
+    tables for the article, printed with ``decimals``; tables too large for a page are left to
+    the CSV export.
 ``figures``
     ``figures/<key>.png`` and ``.svg``.
 ``html``, ``pdf``
@@ -77,7 +78,8 @@ class ExportOptions:
     """Settings of the exporters."""
 
     decimals: int = DEFAULT_DECIMALS
-    """Decimals of real numbers in Markdown, LaTeX and the report."""
+    """Decimals with which Markdown, LaTeX and the report print real numbers — a display
+    option: the values, and every CSV, JSON and Excel cell, stay in full (ADR-097)."""
     max_table_cells: int = DEFAULT_MAX_CELLS
     """Tables with more cells are left out of the CSV and JSON exports (and reported)."""
     article_max_rows: int = 200

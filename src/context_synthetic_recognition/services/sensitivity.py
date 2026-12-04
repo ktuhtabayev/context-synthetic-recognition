@@ -59,7 +59,6 @@ def switch_sensitivity(
     is polled before every fold and stops the evaluation with ``EvaluationCancelledError``.
     """
     base = config or ExperimentConfig()
-    decimals = base.evaluation.score_decimals
     positive = positive_code(dataset.classes, base.evaluation.positive_class)
     truth = dataset.class_index + 1
     variants = []
@@ -87,8 +86,8 @@ def switch_sensitivity(
                 crit=model.agglomerative.crit,
                 resubstitution=classification_metrics(truth, training.decisions, positive).accuracy,
                 leave_one_out=loo.metrics(positive).accuracy,
-                auc_resubstitution=roc_curve(training.scores, truth, positive, decimals).auc,
-                auc_leave_one_out=loo.roc(positive, decimals).auc,
+                auc_resubstitution=roc_curve(training.scores, truth, positive).auc,
+                auc_leave_one_out=loo.roc(positive).auc,
             )
         )
     return tuple(variants)

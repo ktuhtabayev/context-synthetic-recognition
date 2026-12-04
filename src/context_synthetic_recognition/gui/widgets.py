@@ -27,7 +27,12 @@ from PySide6.QtWidgets import (
 
 from context_synthetic_recognition.export.figures import FigureSpec, render, save_figure
 from context_synthetic_recognition.export.tables import Cell, Table
-from context_synthetic_recognition.export.text import DEFAULT_DECIMALS, csv_text, write_csv
+from context_synthetic_recognition.export.text import (
+    DEFAULT_DECIMALS,
+    csv_text,
+    full_text,
+    write_csv,
+)
 from context_synthetic_recognition.gui.canvas import Canvas
 from context_synthetic_recognition.gui.i18n import tr
 from context_synthetic_recognition.gui.models import SortProxy, TableModel, TableStyle
@@ -370,7 +375,7 @@ def table_as_tsv(table: Table) -> str:
     buffer = io.StringIO()
     writer = csv.writer(buffer, delimiter="\t", lineterminator="\n")
     writer.writerow(table.columns)
-    writer.writerows(["" if v is None else v for v in row] for row in table.rows)
+    writer.writerows([full_text(v) for v in row] for row in table.rows)
     return buffer.getvalue()
 
 

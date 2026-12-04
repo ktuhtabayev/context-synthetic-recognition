@@ -105,7 +105,9 @@ the raw quantitative features (ADR-066).
 | `none` | x | |
 
 **Metrics** (`core.local_context.metrics`, ADR-050, ADR-051). x′, y′ are normalized values; every
-result is rounded to 10 decimals and ties go to the smaller original index, as for ρ.
+result is the double the arithmetic gives, with the terms added feature by feature in feature
+order and never rounded; only equal doubles tie, and then the smaller original index comes first,
+as for ρ (ADR-097).
 
 | Name | Features | Distance |
 |---|---|---|

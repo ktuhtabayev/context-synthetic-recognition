@@ -101,8 +101,6 @@ class PsiOperator:
     """Synthetic-feature encoder (formula (5) by default)."""
     encoder_params: Any
     """Its validated parameters."""
-    decimals: int
-    """Rounding of the distances."""
 
     @property
     def ks(self) -> tuple[int, ...]:
@@ -134,7 +132,7 @@ class PsiOperator:
             self.operators, self.scalings, self.references, strict=True
         ):
             Zo = Z if scaling is self.scaling else scaling.transform(matrix)
-            D = operator.distances(Zo, reference, decimals=self.decimals)
+            D = operator.distances(Zo, reference)
             order = neighbour_order(D, exclude)
             distances.append(D)
             orders.append(order)
@@ -173,9 +171,19 @@ def _encode(encoder: Encoder, chi1: IntArray, k: int, params: Any) -> IntArray:
     return values
 
 
+NO_CODE = -1
+"""What a value that is not a whole number becomes among the codes of a nominal feature: no
+training object has it, so it matches no gradation (codes are non-negative integers)."""
+
+
 def _codes(column: FloatArray) -> IntArray:
-    """The codes of a nominal feature as integers (a new object's codes as they are)."""
-    return np.asarray(np.rint(column), dtype=np.int64)
+    """The codes of a nominal feature as integers (a new object's codes as they are).
+
+    A value that is not a whole number is not moved to the nearest code: it becomes
+    :data:`NO_CODE`, which matches no gradation (ADR-097).
+    """
+    whole = np.isfinite(column) & (np.mod(column, 1.0) == 0.0)
+    return np.where(whole, column, NO_CODE).astype(np.int64)
 
 
 def _original_indices(dataset: Dataset, chosen: str | tuple[str, ...]) -> list[int]:
@@ -204,7 +212,7 @@ def _original_indices(dataset: Dataset, chosen: str | tuple[str, ...]) -> list[i
         )
     for j in indices:
         column = dataset.X[:, j]
-        if np.any(column < 0) or not np.array_equal(column, np.rint(column)):
+        if np.any(column < 0) or not np.all(np.isfinite(column) & (np.mod(column, 1.0) == 0.0)):
             raise ConfigError(
                 f"synthetic_features.original_features: the codes of {names[j]} must be "
                 "non-negative integers"
@@ -261,14 +269,13 @@ def fit_psi(dataset: Dataset, config: ExperimentConfig | None = None) -> PsiOper
     scaling, Z = normalized(cfg.local_context.normalizer)
 
     # Steps 2–3 — distances and neighbour order per base operator
-    decimals = cfg.local_context.distance_decimals
     resolved, skipped = resolve_operators(cfg.local_context, dataset.feature_names, quantitative)
     own = [normalized(o.normalizer or cfg.local_context.normalizer) for o in resolved]
     operators = tuple(o.fit(Zo) for o, (_, Zo) in zip(resolved, own, strict=True))
     self_index = np.arange(m, dtype=np.int64)
     contexts = []
     for operator, (operator_scaling, Zo) in zip(operators, own, strict=True):
-        D = operator.distances(Zo, Zo, decimals=decimals)
+        D = operator.distances(Zo, Zo)
         contexts.append(
             LocalContext(
                 operator.label,
@@ -463,5 +470,4 @@ def fit_psi(dataset: Dataset, config: ExperimentConfig | None = None) -> PsiOper
         reference_classes=y,
         encoder=encoder,
         encoder_params=encoder_params,
-        decimals=decimals,
     )

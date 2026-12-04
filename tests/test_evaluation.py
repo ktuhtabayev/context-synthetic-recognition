@@ -76,14 +76,14 @@ RESUB_SCORES = [
 ]
 
 
-def test_the_resubstitution_auc_needs_rounded_scores() -> None:
+def test_the_resubstitution_auc_compares_the_scores_as_computed() -> None:
     curve = roc_curve(RESUB_SCORES, TRUTH)
-    assert curve.auc == pytest.approx(0.666666666666667)
-    # 0.5 − 2/3 and 0 − 1/6 tie only after rounding to 10 decimals
-    assert curve.pairs_won[[1, 3, 4, 5]].tolist() == [2.5, 5.5, 5.5, 2.5]
+    # 0 − 1/6 is one unit in the last place below 0.5 − 2/3: no rounding makes them tie
+    # (ADR-097), so S₂ and S₆ beat S₃; the workbook, which rounds, has 2.5 and 2/3
+    assert 0 - 1 / 6 < 0.5 - 2 / 3
+    assert curve.pairs_won[[1, 3, 4, 5]].tolist() == [3.0, 5.5, 5.5, 3.0]
+    assert curve.auc == 17 / 24
     assert np.isnan(curve.pairs_won[0])
-    unrounded = roc_curve(RESUB_SCORES, TRUTH, decimals=17)
-    assert unrounded.auc != curve.auc
 
 
 def test_the_roc_table() -> None:
@@ -91,7 +91,8 @@ def test_the_roc_table() -> None:
     assert curve.thresholds[0] == np.inf
     assert curve.thresholds[1:4].tolist() == [0.5, 0.5, 0.5]
     assert curve.tpr[:5].tolist() == [0.0, 0.5, 0.5, 0.5, 1.0]
-    assert curve.fpr[1] == pytest.approx(1 / 6)
+    assert curve.fpr[1] == 1 / 6
+    assert curve.fpr[4:10].tolist() == [5 / 6] * 6  # S₃'s smaller score is not reached yet
     assert curve.fpr[-1] == 1.0
 
 

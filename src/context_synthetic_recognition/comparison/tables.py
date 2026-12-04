@@ -1,8 +1,9 @@
 """The comparison tables, the CS-model's table, the full results table and the summary — no I/O.
 
 The tables are :class:`~context_synthetic_recognition.export.tables.Table` objects, so the
-project's renderers write them as CSV, Markdown and LaTeX. Their cells are percentages with two
-decimals; the notes below them give the majority-class rates of the test samples and the settings.
+project's renderers write them as CSV, Markdown and LaTeX. Their cells are percentages, kept in
+full (CSV, JSON) and printed with two decimals (Markdown, LaTeX, the screen, ADR-097); the notes
+below them give the majority-class rates of the test samples and the settings.
 """
 
 from __future__ import annotations
@@ -19,7 +20,6 @@ from context_synthetic_recognition.comparison.cs_model import (
 )
 from context_synthetic_recognition.comparison.methods import MethodResult, SplitResult, knn_key
 from context_synthetic_recognition.comparison.settings import (
-    DISTANCE_DECIMALS,
     KNN_KS,
     KNN_METRICS,
     METHOD_TITLES,
@@ -33,7 +33,7 @@ from context_synthetic_recognition.comparison.settings import (
     svm_settings,
 )
 from context_synthetic_recognition.evaluation.metrics import ClassificationMetrics
-from context_synthetic_recognition.export.tables import Cell, Table
+from context_synthetic_recognition.export.tables import Cell, Joined, Table
 
 GROUP = "Comparison"
 """Group of the comparison's tables."""
@@ -42,7 +42,7 @@ KNN_KEY = "knn-by-metric"
 CS_MODEL_KEY = "cs-model"
 RESULTS_KEY = "results"
 DECIMALS = 2
-"""Decimals of the percentages in Markdown and LaTeX."""
+"""Decimals with which Markdown, LaTeX and the screen print the percentages (values in full)."""
 
 FEATURES_STANDARD = (
     "Both use every feature of the file: the quantitative ones min–max scaled on the training "
@@ -56,8 +56,8 @@ SETTINGS_SKLEARN = (
 """The note of the Standard classifiers table: each method's settings, then what they share."""
 SETTINGS_KNN = (
     "Majority vote of the k nearest training objects on the quantitative features, min–max "
-    f"scaled on the training sample; distances rounded to {DISTANCE_DECIMALS} decimals, equal "
-    "distances to the smaller training index."
+    "scaled on the training sample; distances are not rounded, equal distances go to the smaller "
+    "training index."
 )
 """What the k-NN rows share; each row is its metric, each cell its k."""
 TRAINING_ACCURACY = (
@@ -112,7 +112,7 @@ def knn_by_metric_table(results: Sequence[SplitResult]) -> Table:
         cells = []
         for result in results:
             values = (_accuracy(result.method(knn_key(metric, k)).test) for k in KNN_KS)
-            cells.append(" / ".join("—" if v is None else f"{v:.{DECIMALS}f}" for v in values))
+            cells.append(Joined(tuple(values)))
         rows.append((metric_title(metric), *cells))
     ks = " / ".join(f"k = {k}" for k in KNN_KS)
     return Table(
@@ -132,7 +132,7 @@ def _alpha_cell(results: Sequence[CSModelResult]) -> Cell:
     values = [None if r.test is None else percent(r.test.accuracy) for r in results]
     if not values:
         return None
-    return " / ".join("—" if v is None else f"{v:.{DECIMALS}f}" for v in values)
+    return Joined(tuple(values))
 
 
 def cs_model_table(results: Sequence[SplitResult]) -> Table:
@@ -339,8 +339,8 @@ def summary_data(
         "description": (
             "Standard classifiers on the article's training and test samples: the "
             f"{TABLE_STANDARD} and {TABLE_KNN} tables "
-            "(ADR-079), and the CS-model on the same samples (ADR-080). Percentages with two "
-            "decimals."
+            "(ADR-079), and the CS-model on the same samples (ADR-080). Percentages in full, "
+            "not rounded (ADR-097); the Markdown and LaTeX tables print two decimals."
         ),
         "settings": {
             "svm": dict(SKLEARN_OPTIONS["svm"]),
@@ -351,7 +351,7 @@ def summary_data(
                 "metrics": list(KNN_METRICS),
                 "features": "quantitative",
                 "normalization": "min–max fitted on the training sample",
-                "distance_decimals": DISTANCE_DECIMALS,
+                "distances": "not rounded",
                 "ties": "the smaller training index",
             },
             "cs_model": {

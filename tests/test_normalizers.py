@@ -296,7 +296,7 @@ def test_range_normalized_metrics_do_not_depend_on_an_affine_normalizer(
     results = []
     for normalizer in ("minmax", "z-score", "max-abs", "decimal-scaling", "none"):
         Z = fit(normalizer, codes, mask).transform(codes)
-        results.append(metric(Z, Z, mask, 10, step(Z, mask, None)))
+        results.append(metric(Z, Z, mask, step(Z, mask, None)))
     for other in results[1:]:
         assert other == pytest.approx(results[0], abs=1e-6)
 

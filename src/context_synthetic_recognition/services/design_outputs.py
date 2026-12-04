@@ -12,6 +12,7 @@ import hashlib
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from context_synthetic_recognition.core.arrays import ordered_sum
 from context_synthetic_recognition.export.tables import Cell, Table
 from context_synthetic_recognition.export.text import (
     csv_bytes,
@@ -37,10 +38,11 @@ ALL_DESIGNS_KEY = "all-designs"
 
 
 def _mean(values: Sequence[float]) -> Cell:
+    """The mean, added in order and not rounded (a whole number as an integer, ADR-097)."""
     if not values:
         return None
-    mean = sum(values) / len(values)
-    return int(mean) if float(mean).is_integer() else round(mean, 1)
+    mean = float(ordered_sum(values)) / len(values)
+    return int(mean) if float(mean).is_integer() else mean
 
 
 def _note(case: CaseResult, method: str) -> str:
@@ -114,7 +116,7 @@ def _rows(design: EvaluationDesign, result: DesignResult) -> list[tuple[Cell, ..
                 row += [
                     _mean([r.training_sizes[0] for r in rounds]),
                     _mean([r.classified_sizes[0] for r in rounds]),
-                    _mean([round(100 * r.majority_rate, 2) for r in rounds]),
+                    _mean([100 * r.majority_rate for r in rounds]),
                 ]
                 row += _stat_cells(Statistic.of(case.accuracies(key)), design.repeated)
                 row += _stat_cells(Statistic.of(case.balanced(key)), design.repeated)
@@ -167,8 +169,8 @@ def rounds_table(design: EvaluationDesign, result: DesignResult) -> Table:
                             title,
                             r.training_sizes[0] if r.training_sizes else None,
                             r.classified_sizes[0] if r.classified_sizes else None,
-                            None if metrics is None else round(100 * metrics.accuracy, 2),
-                            None if metrics is None else round(100 * metrics.macro_recall, 2),
+                            None if metrics is None else 100 * metrics.accuracy,
+                            None if metrics is None else 100 * metrics.macro_recall,
                             None if metrics is None else metrics.refusals,
                         )
                     )
@@ -306,7 +308,7 @@ def summary_data(
                     "rounds": len(case.rounds),
                     "training": [r.training_sizes[0] for r in rounds],
                     "classified": [r.classified_sizes[0] for r in rounds],
-                    "majority_rate": _mean([round(100 * r.majority_rate, 2) for r in rounds]),
+                    "majority_rate": _mean([100 * r.majority_rate for r in rounds]),
                     "methods": [
                         {
                             "key": key,
@@ -341,7 +343,8 @@ def summary_data(
         "description": (
             "An evaluation design on the article's split files (ADR-095): every method of the "
             "comparison with fixed settings, the classified objects without their class. "
-            "Percentages with two decimals."
+            "Percentages in full, not rounded (ADR-097); the Markdown and LaTeX tables print "
+            "two decimals."
         ),
         "versions": dict(versions),
         "splits": splits,

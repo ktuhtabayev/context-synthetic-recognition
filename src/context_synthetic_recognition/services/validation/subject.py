@@ -50,8 +50,6 @@ class ExperimentSubject:
     """The *Brace* / *Meta-algorithm* demo."""
     training: Classification
     """Every training object classified with its own row (resubstitution)."""
-    score_decimals: int
-    """Rounding of score₁ − score₂ (sheet *Meta-algorithm (All Objects)*)."""
     evaluation: ExperimentEvaluation
     """Leave-one-out, baselines, margins, properties and the switch sensitivity."""
 

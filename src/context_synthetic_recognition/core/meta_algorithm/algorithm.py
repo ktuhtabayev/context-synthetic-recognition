@@ -212,7 +212,7 @@ class MetaResult:
 
     @property
     def scores(self) -> FloatArray:
-        """(q,) score₁ − score₂ (positive → K1); rounded only by the evaluation (ADR-008)."""
+        """(q,) score₁ − score₂ (positive → K1), never rounded (ADR-097)."""
         return self.scores1 - self.scores2
 
     def steps(self, i: int) -> MetaSteps:

@@ -214,7 +214,11 @@ def test_validate_against_the_workbook() -> None:
     assert result.exit_code == 0, result.output
     assert "[experiment]" in result.output
     assert "11622 cells in 579 checks" in result.output
-    assert result.output.count("✓") == 29  # one per computed sheet
+    # one per computed sheet, and the checks with a recorded difference are listed (ADR-097)
+    assert result.output.count("recorded differences, ADR-097") == 3
+    assert result.output.count("✓") == 29 + 5
+    assert result.output.count("≠ ") == 13 + 1  # the 13 cells, then the reason once
+    assert "≠ 13 recorded differences: the scores are not rounded (ADR-097)" in result.output
     assert "not compared: Overview" in result.output
     assert "agglomerative algorithm settings of the workbook (Parameters sheet)" in result.output
     assert "validation passed" in result.output

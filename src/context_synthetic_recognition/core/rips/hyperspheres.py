@@ -59,8 +59,6 @@ def hyperspheres(
     distances: FloatArray,
     class_index: npt.ArrayLike,
     working: npt.ArrayLike | None = None,
-    *,
-    decimals: int = 10,
 ) -> Hyperspheres:
     """Steps 1–2 of R-IPS on E₁: r(S), g(S), 1/r(S) and the queue.
 
@@ -68,7 +66,6 @@ def hyperspheres(
         distances: ρ between the objects of E₀, shape (m, m), symmetric with a zero diagonal.
         class_index: 0-based class of every object of E₀.
         working: The objects of E₁ = E₀ ∖ T (``None``: all of E₀).
-        decimals: Rounding of 1/r, as for the distances.
 
     Raises:
         ModelUndefinedError: E₁ lacks a class, so no radius exists.
@@ -94,9 +91,7 @@ def hyperspheres(
     nearest[E1] = E1[first]
     count[E1] = np.count_nonzero(own & (sub < r[:, None]), axis=1)
     with np.errstate(divide="ignore"):
-        priority = np.where(
-            radius > 0.0, np.round(1.0 / np.where(radius > 0.0, radius, 1.0), decimals), np.nan
-        )
+        priority = np.where(radius > 0.0, 1.0 / np.where(radius > 0.0, radius, 1.0), np.nan)
     waiting = E1[r > 0.0]
     queue = waiting[np.lexsort((waiting, radius[waiting]))].astype(np.int64)
     zero = E1.size - waiting.size

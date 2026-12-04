@@ -77,7 +77,8 @@ def test_the_model_does_not_reach_the_articles_accuracy() -> None:
     results = rows("tables2_6_accuracy.csv")
     assert len(results) == 56
     best = max(float(r["test_accuracy"]) for r in results if r["test_accuracy"])
-    assert best == 79.7  # Heart, Zhuravlyov split (blocked objects keep covering), α = 0.1
+    # Heart, Zhuravlyov split (blocked objects keep covering), α = 0.1: 157 of 197, in full
+    assert best == 100 * (157 / 197)
     assert max(float(r["training_accuracy"]) for r in results if r["training_accuracy"]) < 90
     binary = rows("table1_binary_features.csv")
     assert {r["binary_features"] for r in binary} == {"20"}  # no feature takes 0 here

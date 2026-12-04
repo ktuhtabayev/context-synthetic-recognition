@@ -22,6 +22,7 @@ from openpyxl.cell import Cell
 from context_synthetic_recognition.export import RunView
 from context_synthetic_recognition.export.excel import ExcelOptions, write_workbook
 from context_synthetic_recognition.services.validation import sheets, validate_workbook
+from context_synthetic_recognition.services.validation.experiment import RECORDED
 
 from ..conftest import WORKBOOK
 
@@ -42,9 +43,10 @@ TEXT_DIFFERENCES = {
     # wording adapted to a static export and to the article's terms (agglomerative algorithm,
     # additional features d, majorizing function φ, Zhuravlyov, the switches)
     sheets.OVERVIEW: 79,
-    sheets.PARAMETERS: 21,
+    # … and the distances are not rounded (ADR-097): the row of the distance rounding says so
+    sheets.PARAMETERS: 24,
     sheets.NORMALIZED: 1,
-    sheets.DISTANCES: 4,
+    sheets.DISTANCES: 5,  # one more since the distances are not rounded (ADR-097)
     sheets.sorted_neighbours("ρ"): 1,
     sheets.sorted_neighbours("ρ_I"): 1,
     sheets.sorted_neighbours("ρ_J"): 1,
@@ -152,6 +154,7 @@ def test_the_same_sheets_in_the_same_order(original: Any, mirror: Any) -> None:
 
 def test_every_number_is_at_its_original_address(original: Any, mirror: Any) -> None:
     compared = 0
+    differing: dict[tuple[str, str], tuple[float, float]] = {}
     for name, a, b in pairs(original, mirror):
         for x, y in cells(a, b):
             if in_run_block(name, x):
@@ -159,11 +162,23 @@ def test_every_number_is_at_its_original_address(original: Any, mirror: Any) -> 
             where = f"{name}!{x.coordinate}"
             if is_number(x.value):
                 assert is_number(y.value), f"{where}: {x.value!r} → {y.value!r}"
-                assert abs(x.value - y.value) <= 1e-9, f"{where}: {x.value!r} → {y.value!r}"
+                if abs(x.value - y.value) > 1e-9:
+                    differing[(name, x.coordinate)] = (x.value, y.value)
                 compared += 1
             else:
                 assert not is_number(y.value), f"{where}: {x.value!r} → {y.value!r}"
     assert compared > 10_000
+    # the workbook rounds its scores, the mirror holds the exact ones (ADR-097): the cells that
+    # `csr validate` records (on the sheets laid out like the original), and the Overview's copy
+    # of the resubstitution AUC
+    expected = {
+        key: (d.workbook, d.package) for key, d in RECORDED.items() if key[0] not in REDESIGNED
+    }
+    expected[(sheets.OVERVIEW, "D66")] = (2 / 3, 17 / 24)
+    assert set(differing) == set(expected)
+    for key, (workbook, package) in differing.items():
+        assert abs(workbook - expected[key][0]) <= 1e-9, key
+        assert package == expected[key][1], key
 
 
 def test_the_text_differs_only_where_intended(original: Any, mirror: Any) -> None:

@@ -13,8 +13,6 @@ from dataclasses import dataclass
 
 SEED = 42
 """Seed of Random Forest (and of the experiment configuration)."""
-DISTANCE_DECIMALS = 10
-"""Rounding of the k-NN distances (the project's convention)."""
 KNN_KS = (3, 5)
 """Neighbourhood sizes of the k-NN vote."""
 KNN_METRICS = ("euclidean", "chebyshev", "canberra")
@@ -122,5 +120,5 @@ class SplitSpec:
 
 
 def percent(value: float) -> float:
-    """A share as a percentage with two decimals (the tables' precision)."""
-    return round(100 * value, 2)
+    """A share as a percentage, 100·value, in full (the printed tables show two decimals)."""
+    return 100 * value

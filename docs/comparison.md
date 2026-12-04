@@ -117,13 +117,13 @@ Every method has its own settings (ADR-094); what a group of methods shares is s
 | :--- | :--- |
 | SVM | SVC, RBF kernel, C = 1.0, gamma = scale — `SVC(kernel="rbf", C=1.0, gamma="scale")`, the project's `svm` baseline |
 | Random Forest | 200 trees, random_state = 42 — `RandomForestClassifier(n_estimators=200, random_state=42)`, the `random-forest` baseline |
-| k-NN (one row per metric and k) | its metric (Euclidean, Chebyshev or Canberra: Σ \|a − b\| / (\|a\| + \|b\|), a term is 0 when both values are 0), k = 3 or k = 5, the quantitative features; equal distances go to the smaller training index (ADR-008) — the `knn-vote` baseline, a majority vote |
+| k-NN (one row per metric and k) | its metric (Euclidean, Chebyshev or Canberra: Σ \|a − b\| / (\|a\| + \|b\|), a term is 0 when both values are 0), k = 3 or k = 5, the quantitative features; equal distances go to the smaller training index (ADR-097) — the `knn-vote` baseline, a majority vote |
 | CS-model (one row per metric and α) | its metric, α = 0.1 or 0.2, odd k = 3 … 41, synthetic features 0, 1, 2 (those that take 0 on a training object left out) — see [below](#the-cs-model-on-the-same-samples) |
 
 | Shared by | What they share |
 | :--- | :--- |
 | SVM and Random Forest | every feature of the file: quantitative ones min–max scaled on the training sample, nominal ones one-hot encoded with the training sample's categories (an unseen category encodes as all zeros) |
-| the k-NN rows | the quantitative features, min–max scaled on the training sample; distances rounded to 10 decimals |
+| the k-NN rows | the quantitative features, min–max scaled on the training sample; distances not rounded |
 
 The methods of a split follow one rule (ADR-090), not a list per file:
 
@@ -192,7 +192,7 @@ Test accuracy, %. These tables repeat `experiments/comparison/standard-classifie
 | Metric | German · Zhuravlyov split · training 336 (196, 140) | German · Euclidean split · training 341 (173, 168) | German · Chebyshev split · training 367 (190, 177) |
 | :--- | :--- | :--- | :--- |
 | Euclidean | 57.38 / 60.09 | 58.42 / 54.78 | 57.50 / 59.87 |
-| Chebyshev | 54.37 / 56.78 | 58.88 / 59.64 | 59.08 / 60.19 |
+| Chebyshev | 54.37 / 56.63 | 59.03 / 59.48 | 59.72 / 62.24 |
 | Canberra | 57.08 / 60.09 | 54.63 / 56.75 | 58.61 / 60.03 |
 
 Majority-class rate of the test sample: 75.90 % (German · Zhuravlyov split · training 336),
@@ -203,8 +203,12 @@ accuracies and the training accuracies of every method are in `results.csv`, `re
 `summary.json`.
 
 An independent run of exactly these settings on the same files (scikit-learn 1.9.1, numpy 2.5.3)
-gives the same value for all 55 numbers: 26 test accuracies, 26 balanced accuracies and 3
-majority-class rates.
+gave the same value for all 55 numbers — 26 test accuracies, 26 balanced accuracies and 3
+majority-class rates — while the distances were rounded to 10 decimals. Since ADR-097 they are
+not: German's quantitative features are whole numbers, so many Chebyshev distances are equal on
+paper, but after the min–max scaling they differ in the last bit and no longer tie. The six
+Chebyshev cells of the k-NN by metric table (and the Chebyshev CS-models below) changed with it;
+every other number is the same.
 
 ## The CS-model on the same samples
 
@@ -225,7 +229,7 @@ This repeats `experiments/comparison/cs-model.md`.
 | Metric | German · Zhuravlyov split · training 336 (196, 140) | German · Euclidean split · training 341 (173, 168) | German · Chebyshev split · training 367 (190, 177) |
 | :--- | :--- | :--- | :--- |
 | Euclidean | 62.95 / 69.13 | 56.90 / 56.15 | 77.41 / 77.41 |
-| Chebyshev | 30.87 / 30.87 | 39.15 / 35.51 | 78.36 / 29.07 |
+| Chebyshev | 31.02 / 31.02 | 32.02 / 33.84 | 68.72 / 77.41 |
 | Canberra | 70.18 / 69.88 | 77.39 / 77.39 | 21.33 / 21.33 |
 | Zhuravlyov | 71.54 / 68.07 | — | — |
 
@@ -236,11 +240,12 @@ This repeats `experiments/comparison/cs-model.md`.
 - **Each model assigns most test objects to one class**, and which class depends on the metric and
   on α. The training samples are almost balanced and the test samples are not, so test accuracy
   swings with that choice:
-  - high values (77–78 %) come from assigning almost every object to K1;
-  - low values (21–31 %) come from assigning almost every object to K2.
-- **Balanced accuracy is 48–57 %**, near chance. The standard classifiers reach 70.63 % (SVM) and
+  - high values (about 77 %) come from assigning almost every object to K1;
+  - low values (21–34 %) come from assigning almost every object to K2.
+- **Balanced accuracy is 47–57 %**, near chance. The standard classifiers reach 70.63 % (SVM) and
   69.81 % (Random Forest) on German's Zhuravlyov split, and 52–58 % on the two others.
-- Refusals occur only on German's Zhuravlyov split (2 to 21 test objects). The accuracy on the answered objects,
+- Refusals: 2 to 21 test objects on German's Zhuravlyov split, and 1 to 12 with the Chebyshev
+  metric on the two other splits. The accuracy on the answered objects,
   the training accuracy (Definition 2), TUPLAM and the refusals of every model are in `results.csv`
   and `summary.json`.
 
@@ -305,8 +310,11 @@ number) and `checksums.sha256`.
 
 ### Results on German's three splits
 
-From `experiments/designs/` (`csr compare run --design all`, 9.9 minutes here; tests pin the
-numbers). Four of the methods, the mean of a repeated design; every method, case and round is in
+From `experiments/designs/` (`csr compare run --design all`, 10 minutes here; tests pin the
+numbers). Since ADR-097 no value is rounded: the Chebyshev distances of German's whole-number
+features that are equal on paper no longer tie, which changed every Chebyshev method, R-IPS with
+the Chebyshev metric (selection inside folds on the Chebyshev split) and a few rounds of the
+random control and the training-size curve; the files hold every number in full. Four of the methods, the mean of a repeated design; every method, case and round is in
 the folders, and `experiments/designs/all-designs/` puts all of them side by side.
 
 **German · Zhuravlyov split · training 336 (196, 140)** — accuracy / balanced accuracy, %
@@ -315,7 +323,7 @@ the folders, and `experiments/designs/all-designs/` puts all of them side by sid
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | SVM | 74.85 / 70.63 | 61.61 / 55.77 | 83.63 / 81.89 | 90.51 / 82.66 | 73.47 / 69.02 | 76.20 / 65.86 | 73.40 / 62.43 | 73.73 / 63.75 |
 | Random Forest | 74.25 / 69.81 | 63.10 / 56.94 | 100.00 / 100.00 | 100.00 / 100.00 | 74.62 / 69.03 | 76.10 / 65.88 | 73.30 / 63.50 | 73.43 / 66.28 |
-| k-NN Euclidean, k = 5 | 60.09 / 51.74 | 58.04 / 51.07 | 55.95 / 53.67 | 73.04 / 53.66 | 62.51 / 54.22 | 64.70 / 51.17 | 65.90 / 52.88 | 60.59 / 52.32 |
+| k-NN Euclidean, k = 5 | 60.09 / 51.74 | 58.04 / 51.07 | 55.95 / 53.67 | 73.04 / 53.66 | 62.50 / 54.21 | 64.70 / 51.17 | 65.90 / 52.88 | 60.59 / 52.32 |
 | CS-model Euclidean, α = 0.1 | 62.95 / 51.92 | 58.33 / 50.10 | 58.93 / 55.51 | 75.90 / 50.43 | 64.21 / 50.74 | 63.20 / 46.19 | 24.00 / 40.00 | 53.76 / 47.68 |
 
 **German · Euclidean split · training 341 (173, 168)** — accuracy / balanced accuracy, %
@@ -331,10 +339,10 @@ the folders, and `experiments/designs/all-designs/` puts all of them side by sid
 
 | Method | as given | reversed | T self | Q self | random (mean) | 10-fold CV | R-IPS in folds | 50 % of T |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| SVM | 61.14 / 57.99 | 52.04 / 50.36 | 62.67 / 62.48 | 81.83 / 53.56 | 64.36 / 59.17 | 69.60 / 50.10 | 70.30 / 53.45 | 61.39 / 56.58 |
-| Random Forest | 59.87 / 55.97 | 53.68 / 52.21 | 100.00 / 100.00 | 100.00 / 100.00 | 62.05 / 60.11 | 70.90 / 59.02 | 68.10 / 59.40 | 60.01 / 54.70 |
-| k-NN Euclidean, k = 5 | 59.87 / 56.59 | 51.50 / 50.07 | 50.68 / 50.49 | 78.20 / 52.85 | 58.52 / 54.78 | 65.00 / 51.86 | 61.80 / 53.57 | 57.35 / 53.36 |
-| CS-model Euclidean, α = 0.1 | 77.41 / 48.66 | 0.00 / 0.00 | 53.95 / 52.34 | 0.00 / 0.00 | 60.74 / 54.01 | 57.50 / 49.55 | 58.10 / 51.31 | 45.79 / 49.64 |
+| SVM | 61.14 / 57.99 | 52.04 / 50.36 | 62.67 / 62.48 | 81.83 / 53.56 | 64.36 / 59.17 | 69.60 / 50.10 | 69.60 / 51.33 | 61.39 / 56.58 |
+| Random Forest | 59.87 / 55.97 | 53.68 / 52.21 | 100.00 / 100.00 | 100.00 / 100.00 | 62.05 / 60.11 | 70.90 / 59.02 | 67.10 / 57.17 | 60.01 / 54.70 |
+| k-NN Euclidean, k = 5 | 59.87 / 56.59 | 51.50 / 50.07 | 50.68 / 50.49 | 78.20 / 52.85 | 58.52 / 54.78 | 65.00 / 51.86 | 61.30 / 52.64 | 57.35 / 53.36 |
+| CS-model Euclidean, α = 0.1 | 77.41 / 48.66 | 0.00 / 0.00 | 53.95 / 52.34 | 0.00 / 0.00 | 60.74 / 54.01 | 57.50 / 49.55 | 66.00 / 50.76 | 45.79 / 49.64 |
 
 How to read them:
 
@@ -344,15 +352,16 @@ How to read them:
   is 53–83 %: the test samples are dominated by K1.
 - **Reversed**, fitted on the larger, unbalanced test sample, the standard classifiers lose 10–15
   points on German's Zhuravlyov split and stay near 50 % on the others; the Euclidean CS-model
-  refuses every training object of the Euclidean and Chebyshev splits (0.00: refusals count as
-  errors).
+  refuses every training object of the Euclidean and Chebyshev splits, and the Chebyshev CS-model
+  every one of the Euclidean split (0.00: refusals count as errors). The models fitted there pick
+  synthetic features that are constant on the sample (ADR-030), so Step 4 cannot decide.
 - **Random control**: German's Zhuravlyov training sample ranks at the 76.5th percentile of 100
   random samples for SVM and the 38.5th for Random Forest; the Euclidean split's sample ranks at
   the 1st and 0.5th — almost every random sample of its size and classes does better — and the
   Chebyshev split's at the 14.5th and 15th.
 - **Cross-validation and selection inside folds** on all 1000 objects give 69.6–76.2 % for SVM
-  (balanced 50–66 %); R-IPS chooses 438–492 of a fold's 900 training objects. R-IPS on all 1000
-  objects with the article's defaults chooses 524, 506 and 523 objects; the files hold 336, 341 and
+  (balanced 50–66 %); R-IPS chooses 438–489 of a fold's 900 training objects. R-IPS on all 1000
+  objects with the article's defaults chooses 524, 506 and 518 objects; the files hold 336, 341 and
   367, so it does not reproduce them.
 - **Training-size curve**: on German's Zhuravlyov split SVM grows from 73.14 % (25 %) to 74.85 %
   (100 %); on the two others more training objects do not help.

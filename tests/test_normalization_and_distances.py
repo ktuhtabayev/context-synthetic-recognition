@@ -63,18 +63,44 @@ def test_no_scaling_and_registry() -> None:
 # ---------------------------------------------------------------- the Zhuravlyov metric
 
 
-def test_zhuravlyov_rounds_the_quantitative_part_then_the_sum() -> None:
+def test_zhuravlyov_adds_feature_by_feature_and_rounds_nothing() -> None:
     A = np.array([[0.1, 1.0, 0.2]])
     B = np.array([[0.4, 2.0, 0.0], [0.1, 1.0, 0.2]])
-    D = zhuravlyov(A, B, QUANT, 10, None)
-    assert D.tolist() == [[round(0.3 + 0.2, 10) + 1.0, 0.0]]
-    # 0.1 + 0.2 = 0.30000000000000004 → 0.3 after rounding, so equal distances tie exactly
-    assert (
-        zhuravlyov(
-            np.array([[0.0, 0.0]]), np.array([[0.1, 0.2]]), np.array([True, True]), 10, None
-        )[0, 0]
-        == 0.3
-    )
+    D = zhuravlyov(A, B, QUANT, None)
+    # the quantitative sum in feature order, then the nominal sum: the formula as written
+    assert D.tolist() == [[(0.0 + abs(0.1 - 0.4) + abs(0.2 - 0.0)) + 1.0, 0.0]]
+    # 0.1 + 0.2 is the double 0.30000000000000004, and it stays so (ADR-097)
+    same = zhuravlyov(np.array([[0.0, 0.0]]), np.array([[0.1, 0.2]]), np.array([True, True]), None)
+    assert same[0, 0] == 0.1 + 0.2
+    assert same[0, 0] != 0.3
+
+
+def test_zhuravlyov_is_the_sum_of_its_two_parts_bit_for_bit() -> None:
+    rng = np.random.default_rng(11)
+    Z = rng.random((9, 30))
+    quantitative = rng.random(30) < 0.6
+    Z[:, ~quantitative] = rng.integers(0, 4, size=(9, int((~quantitative).sum())))
+    whole = zhuravlyov(Z, Z, quantitative, None)
+    part_i = zhuravlyov(Z[:, quantitative], Z[:, quantitative], quantitative[quantitative], None)
+    part_j = zhuravlyov(Z[:, ~quantitative], Z[:, ~quantitative], quantitative[~quantitative], None)
+    assert np.array_equal(whole, part_i + part_j)  # ρ = ρ_I + ρ_J exactly
+
+    # the terms are added left to right in feature order (not by sum(), which compensates)
+    def left_to_right(terms: list[float]) -> float:
+        total = 0.0
+        for term in terms:
+            total += term
+        return total
+
+    rows = [
+        [
+            left_to_right([abs(a[j] - b[j]) for j in range(30) if quantitative[j]])
+            + left_to_right([float(a[j] != b[j]) for j in range(30) if not quantitative[j]])
+            for b in Z
+        ]
+        for a in Z
+    ]
+    assert whole.tolist() == rows
 
 
 unified = arrays(np.float64, (5, 4), elements=st.floats(-2, 2, allow_nan=False, width=32))
@@ -86,14 +112,14 @@ masks = arrays(np.bool_, 4)
 def test_zhuravlyov_metric_axioms(X: np.ndarray, quantitative: np.ndarray) -> None:
     Z = X.copy()
     Z[:, ~quantitative] = np.round(Z[:, ~quantitative])  # nominal codes
-    D = zhuravlyov(Z, Z, quantitative, 10, None)
+    D = zhuravlyov(Z, Z, quantitative, None)
     assert np.array_equal(D, D.T)  # symmetry, bit for bit
     assert np.all(np.diag(D) == 0.0)
     assert np.all(D >= 0.0)
-    for k in range(len(Z)):  # triangle inequality up to the rounding
-        assert np.all(D[:, [k]] + D[[k], :] + 1e-9 >= D)
+    for k in range(len(Z)):  # the triangle inequality, up to the last bits of the arithmetic
+        assert np.all(D[:, [k]] + D[[k], :] + 1e-12 >= D)
     nominal_part = zhuravlyov(
-        Z[:, ~quantitative], Z[:, ~quantitative], np.zeros((~quantitative).sum(), bool), 10, None
+        Z[:, ~quantitative], Z[:, ~quantitative], np.zeros((~quantitative).sum(), bool), None
     )
     assert np.array_equal(nominal_part, np.round(nominal_part))  # ρ_J is a Hamming count
 
@@ -129,7 +155,7 @@ def test_empty_subsets_kept_when_skipping_is_off() -> None:
     operators, skipped = resolve_operators(config, NAMES, np.ones(3, dtype=bool))
     assert [o.features.size for o in operators] == [3, 3, 0]
     assert skipped == ()
-    D = operators[2].distances(np.ones((2, 3)), np.zeros((3, 3)), decimals=10)
+    D = operators[2].distances(np.ones((2, 3)), np.zeros((3, 3)))
     assert D.tolist() == [[0.0] * 3] * 2
 
 
@@ -153,11 +179,11 @@ def test_blocked_distances_equal_one_pass(monkeypatch: pytest.MonkeyPatch) -> No
     rng = np.random.default_rng(1)
     Z = rng.random((40, 3))
     (operator, *_), _ = resolve_operators(LocalContextConfig(), NAMES, QUANT)
-    whole = operator.distances(Z, Z, decimals=10)
+    whole = operator.distances(Z, Z)
     monkeypatch.setattr(
         "context_synthetic_recognition.core.local_context.operators.BLOCK_ELEMENTS", 50
     )
-    assert np.array_equal(operator.distances(Z, Z, decimals=10), whole)
+    assert np.array_equal(operator.distances(Z, Z), whole)
 
 
 def test_metric_registry() -> None:

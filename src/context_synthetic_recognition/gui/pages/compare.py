@@ -192,6 +192,7 @@ class ComparePage(Page):
             )
             accuracy = record.accuracy(protocols[0]) if protocols else None
             shown = "—" if accuracy is None else f"{100 * accuracy:.1f} % ({protocols[0]})"
+            full = "" if accuracy is None else f"{100 * accuracy!r} %"  # the tooltip: every digit
             cells = (
                 record.run_id,
                 record.created.strftime("%Y-%m-%d %H:%M"),
@@ -211,6 +212,8 @@ class ComparePage(Page):
                         else Qt.CheckState.Unchecked
                     )
                     item.setCheckState(state)
+                if c == len(cells) - 1 and full:
+                    item.setToolTip(full)
                 self.runs.setItem(r, c, item)
         self.runs.blockSignals(False)
         # room for the tick box beside the run id

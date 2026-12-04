@@ -4,6 +4,10 @@ The expected values are the workbook's cached cell values; the map is the one ``
 uses (:func:`~context_synthetic_recognition.services.validation.workbook_checks`). The inputs —
 the data, the agglomerative algorithm parameters with both switches and the new object — are read
 from the workbook.
+
+The workbook rounds the scores score₁ − score₂ before AUC and ROC, the package does not
+(ADR-097): the 13 cells where that breaks a tie are recorded differences, each pinned to the value
+of the workbook and to the value the package computes.
 """
 
 import warnings
@@ -23,6 +27,7 @@ from context_synthetic_recognition.services.validation import (
     workbook_checks,
 )
 from context_synthetic_recognition.services.validation import sheets as workbook_sheets
+from context_synthetic_recognition.services.validation.experiment import EXACT_SCORES, RECORDED
 
 from ..conftest import WORKBOOK
 
@@ -50,7 +55,7 @@ def test_range_matches_the_workbook(
     check: Check[ExperimentSubject], workbook: Any, subject: ExperimentSubject
 ) -> None:
     assert check.applies(subject)
-    result = run_check(check, workbook[check.sheet], subject, DEFAULT_TOLERANCE)
+    result = run_check(check, workbook[check.sheet], subject, DEFAULT_TOLERANCE, RECORDED)
     assert result.passed, "\n".join(result.mismatches)
 
 
@@ -104,10 +109,18 @@ def test_the_validation_report() -> None:
     assert report.kind == "experiment"
     assert report.cells == 11622
     assert len(report.results) == len(CHECKS)
-    # the Leave-One-Out sheet holds the engine's scores rounded to 10 decimals
+    # every cell of RECORDED differs as recorded, and no other: one tie of the rounded scores
+    assert report.reasons == (EXACT_SCORES,)
+    assert sorted(item.split(":")[0] for item in report.recorded) == sorted(
+        cell for _, cell in RECORDED
+    )
+    assert [item.split(": ", 1)[1] for item in report.recorded if item.startswith("D15")] == [
+        "workbook 0.666666666667 → package 0.708333333333"
+    ]
+    # the workbook rounds its distances and scores to 10 decimals, the package does not
     loo = [r for r in report.results if r.sheet == "Leave-One-Out"]
     assert max(r.max_difference for r in loo) < 1e-10
-    assert max(r.max_difference for r in report.results if r.sheet != "Leave-One-Out") < 1e-13
+    assert max(r.max_difference for r in report.results) < 5.1e-11
     assert list(report.sheets())[:3] == [
         "Parameters",
         workbook_sheets.SWITCHES,

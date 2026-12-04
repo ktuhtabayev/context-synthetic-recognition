@@ -43,7 +43,7 @@ class LocalContext:
     features: IntArray
     """0-based indices of the features the operator uses."""
     distances: FloatArray
-    """(m × m) distances, rounded (sheet *Zhuravlev Distances*)."""
+    """(m × m) distances, not rounded (sheet *Zhuravlev Distances*, ADR-097)."""
     order: IntArray
     """(m × (m − 1)) neighbours of every object by (distance, index), self excluded."""
     normalizer: str = "minmax"

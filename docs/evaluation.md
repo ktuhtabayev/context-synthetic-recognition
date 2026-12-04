@@ -99,13 +99,13 @@ Decisions are 1 (K1), 2 (K2) or 0 (refusal). With the positive class P (class 1 
 separately and counts as an error in the accuracy (TP + TN)/n. Coverage is the share of answered
 objects, and the accuracy on the answered objects is (TP + TN)/(n − refusals) — for the R-IPS
 split these are the quantities of Definition 3 (ADR-069). Precision is 0 for a class that was
-never predicted. The AUC is the Mann–Whitney statistic of score₁ − score₂ rounded to 10 decimals
-(ADR-008, ADR-031).
+never predicted. The AUC is the Mann–Whitney statistic of score₁ − score₂ as computed — only equal
+doubles tie (ADR-031, ADR-097).
 
 ## Baselines
 
 `knn-vote` (default): the majority class of the k nearest training objects for every operator and
-k (k = 3, 5 by default), with the fold's normalization, rounding and tie rule. With the optional
+k (k = 3, 5 by default), with the fold's normalization and tie rule. With the optional
 extra `[sklearn]`: `logistic-regression`, `random-forest`, `svm`, `decision-tree`, `naive-bayes`
 on scaled quantitative and one-hot nominal features (ADR-032):
 

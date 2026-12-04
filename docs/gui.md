@@ -85,6 +85,9 @@ plug-in added to a registry shows up here by itself.
   the synthetic ones (ADR-065).
 - **The ⚠ switches** — each in the group of its stage, with its ADR, and marked "⚠ deviates from
   the article" while it is on.
+- **Real numbers** — α, δ, cr1 and the real parameters of a plug-in show four decimals; a value
+  that is not changed keeps every digit it has in the configuration. No setting rounds a computed
+  value: distances and scores are never rounded (ADR-097).
 - **Validation** — problems (an invalid parameter, a k rule that permits nothing, an unknown object
   of the test sample, no protocol) are listed at the top and keep *Run* disabled.
 - **Undo / redo** — every edit can be taken back (**Ctrl+Z**, **Ctrl+Y**).
@@ -139,7 +142,8 @@ Tables use the colour semantics of the Excel mirror:
   the nested k-neighbourhoods.
 - **Filter, copy, save** — filter rows by text, copy the selected rows (**Ctrl+C**, pastes into
   Excel), save the table as CSV at full precision; the file opens correctly in Excel ("—", α and
-  the subscripts included, ADR-083). *Decimals* changes only what is shown.
+  the subscripts included, ADR-083). *Decimals* changes only what is shown; a cell's tooltip, a
+  copied cell and the CSV give the full value (ADR-097).
 
 ![Results: predictions](images/gui/results-predictions.png)
 

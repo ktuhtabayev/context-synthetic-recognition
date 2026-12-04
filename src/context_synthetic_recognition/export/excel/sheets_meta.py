@@ -558,7 +558,6 @@ def all_objects(book: Book) -> None:
     m, slots = trace.m, view.slots
     ids, labels, classes = trace.object_ids, view.labels, trace.classes
     result = view.training.meta
-    decimals = view.config.evaluation.score_decimals
     a = _slots(view, model.description.gradations, slots, int)
     wide = 2 * m + 3 <= MAX_COLUMNS
     blocks = blocks_that_fit(m, slots * (2 * m + 3), book.options.max_sheet_cells) if wide else 0
@@ -605,7 +604,7 @@ def all_objects(book: Book) -> None:
                 int(result.b2_sizes[t, -1]),
                 s1,
                 s2,
-                round(s1 - s2, decimals),
+                s1 - s2,
                 predicted,
                 labels[t],
                 YES if decision != REFUSAL and predicted == labels[t] else NO,

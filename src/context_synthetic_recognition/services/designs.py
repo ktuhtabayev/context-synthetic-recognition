@@ -33,7 +33,7 @@ from typing import Any, ClassVar, Protocol, runtime_checkable
 import numpy as np
 
 from context_synthetic_recognition.config import RIPSConfig, plugin
-from context_synthetic_recognition.core.arrays import IntArray, readonly
+from context_synthetic_recognition.core.arrays import IntArray, ordered_sum, readonly
 from context_synthetic_recognition.core.local_context.metrics import METRICS, traits_of
 from context_synthetic_recognition.core.registry import Registry
 from context_synthetic_recognition.core.rips.selection import select_precedents
@@ -332,10 +332,10 @@ class RandomControl(BaseDesign):
 
 
 def percentile_rank(values: Sequence[float], value: float) -> float:
-    """The share of ``values`` below ``value``, ties counted half, in % (two decimals)."""
+    """The share of ``values`` below ``value``, ties counted half, in % (not rounded, ADR-097)."""
     below = sum(1 for v in values if v < value)
     equal = sum(1 for v in values if v == value)
-    return round(100 * (below + equal / 2) / len(values), 2)
+    return 100 * (below + equal / 2) / len(values)
 
 
 def _folds(split: DesignSplit) -> list[tuple[IntArray, IntArray]]:
@@ -433,7 +433,7 @@ class SizeCurve(BaseDesign):
                 chosen = stratified_sample(data.class_index, training, sizes, seed)
                 return Round(f"repetition {i + 1} (seed {seed})", chosen, test)
 
-            percent = round(100 * fraction)
+            percent = f"{100 * fraction:g}"  # the case's name: 25, 50, 75
             found.append(
                 Case(f"{percent}", f"{percent} % of the training sample", CURVE_REPETITIONS, plan)
             )
@@ -537,7 +537,11 @@ class RoundResult:
 
 @dataclass(frozen=True)
 class Statistic:
-    """A percentage over the rounds: mean, standard deviation (n − 1), min and max."""
+    """A percentage over the rounds: mean, standard deviation (n − 1), min and max.
+
+    Not rounded (ADR-097); the sums add the rounds one by one in round order (not Python's
+    ``sum``, which compensates the rounding since Python 3.12).
+    """
 
     mean: float
     sd: float | None
@@ -549,14 +553,12 @@ class Statistic:
         """The statistic of some percentages (``None`` if there are none)."""
         if not values:
             return None
-        array = np.asarray(values, dtype=np.float64)
-        sd = float(array.std(ddof=1)) if array.size > 1 else None
-        return cls(
-            round(float(array.mean()), 2),
-            None if sd is None else round(sd, 2),
-            round(float(array.min()), 2),
-            round(float(array.max()), 2),
-        )
+        numbers = np.asarray(values, dtype=np.float64)
+        n = numbers.size
+        mean = float(ordered_sum(numbers)) / n
+        squares = ordered_sum(np.square(numbers - mean))
+        sd = math.sqrt(float(squares) / (n - 1)) if n > 1 else None
+        return cls(mean, sd, float(numbers.min()), float(numbers.max()))
 
 
 @dataclass(frozen=True, eq=False)

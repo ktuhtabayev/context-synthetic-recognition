@@ -4,7 +4,7 @@
   "group": "Optional extras",
   "explanation": "Fit on one split's training sample, classify another split's test objects of the same dataset.",
   "settings": "Every ordered pair of ticked splits of one dataset whose files hold the same objects with identical values and types (matched one to one by their rows); the test objects that are in the first split's training sample are left out.",
-  "description": "An evaluation design on the article's split files (ADR-095): every method of the comparison with fixed settings, the classified objects without their class. Percentages with two decimals.",
+  "description": "An evaluation design on the article's split files (ADR-095): every method of the comparison with fixed settings, the classified objects without their class. Percentages in full, not rounded (ADR-097); the Markdown and LaTeX tables print two decimals.",
   "versions": {
     "numpy": "2.5.3",
     "scikit-learn": "1.9.1"
@@ -50,22 +50,22 @@
           "classified": [
             573
           ],
-          "majority_rate": 80.5,
+          "majority_rate": 80.45375218150087,
           "methods": [
             {
               "key": "svm",
               "title": "SVM",
               "accuracy": {
-                "mean": 50.26,
+                "mean": 50.26178010471204,
                 "sd": null,
-                "min": 50.26,
-                "max": 50.26
+                "min": 50.26178010471204,
+                "max": 50.26178010471204
               },
               "balanced_accuracy": {
-                "mean": 51.51,
+                "mean": 51.514564611093896,
                 "sd": null,
-                "min": 51.51,
-                "max": 51.51
+                "min": 51.514564611093896,
+                "max": 51.514564611093896
               },
               "refusals": [
                 0
@@ -77,16 +77,16 @@
               "key": "random-forest",
               "title": "Random Forest",
               "accuracy": {
-                "mean": 56.72,
+                "mean": 56.719022687609076,
                 "sd": null,
-                "min": 56.72,
-                "max": 56.72
+                "min": 56.719022687609076,
+                "max": 56.719022687609076
               },
               "balanced_accuracy": {
-                "mean": 52.15,
+                "mean": 52.14789277967152,
                 "sd": null,
-                "min": 52.15,
-                "max": 52.15
+                "min": 52.14789277967152,
+                "max": 52.14789277967152
               },
               "refusals": [
                 0
@@ -98,16 +98,16 @@
               "key": "knn-euclidean-3",
               "title": "k-NN Euclidean, k = 3",
               "accuracy": {
-                "mean": 58.46,
+                "mean": 58.46422338568935,
                 "sd": null,
-                "min": 58.46,
-                "max": 58.46
+                "min": 58.46422338568935,
+                "max": 58.46422338568935
               },
               "balanced_accuracy": {
-                "mean": 54.58,
+                "mean": 54.58436628447475,
                 "sd": null,
-                "min": 54.58,
-                "max": 54.58
+                "min": 54.58436628447475,
+                "max": 54.58436628447475
               },
               "refusals": [
                 0
@@ -119,16 +119,16 @@
               "key": "knn-euclidean-5",
               "title": "k-NN Euclidean, k = 5",
               "accuracy": {
-                "mean": 54.8,
+                "mean": 54.79930191972077,
                 "sd": null,
-                "min": 54.8,
-                "max": 54.8
+                "min": 54.79930191972077,
+                "max": 54.79930191972077
               },
               "balanced_accuracy": {
-                "mean": 48.93,
+                "mean": 48.927022001859314,
                 "sd": null,
-                "min": 48.93,
-                "max": 48.93
+                "min": 48.927022001859314,
+                "max": 48.927022001859314
               },
               "refusals": [
                 0
@@ -140,16 +140,16 @@
               "key": "knn-chebyshev-3",
               "title": "k-NN Chebyshev, k = 3",
               "accuracy": {
-                "mean": 57.94,
+                "mean": 58.1151832460733,
                 "sd": null,
-                "min": 57.94,
-                "max": 57.94
+                "min": 58.1151832460733,
+                "max": 58.1151832460733
               },
               "balanced_accuracy": {
-                "mean": 52.57,
+                "mean": 52.67760303687636,
                 "sd": null,
-                "min": 52.57,
-                "max": 52.57
+                "min": 52.67760303687636,
+                "max": 52.67760303687636
               },
               "refusals": [
                 0
@@ -161,16 +161,16 @@
               "key": "knn-chebyshev-5",
               "title": "k-NN Chebyshev, k = 5",
               "accuracy": {
-                "mean": 58.99,
+                "mean": 59.51134380453752,
                 "sd": null,
-                "min": 58.99,
-                "max": 58.99
+                "min": 59.51134380453752,
+                "max": 59.51134380453752
               },
               "balanced_accuracy": {
-                "mean": 52.54,
+                "mean": 51.1795010845987,
                 "sd": null,
-                "min": 52.54,
-                "max": 52.54
+                "min": 51.1795010845987,
+                "max": 51.1795010845987
               },
               "refusals": [
                 0
@@ -182,16 +182,16 @@
               "key": "knn-canberra-3",
               "title": "k-NN Canberra, k = 3",
               "accuracy": {
-                "mean": 54.1,
+                "mean": 54.10122164048866,
                 "sd": null,
-                "min": 54.1,
-                "max": 54.1
+                "min": 54.10122164048866,
+                "max": 54.10122164048866
               },
               "balanced_accuracy": {
-                "mean": 51.2,
+                "mean": 51.19693213511,
                 "sd": null,
-                "min": 51.2,
-                "max": 51.2
+                "min": 51.19693213511,
+                "max": 51.19693213511
               },
               "refusals": [
                 0
@@ -203,16 +203,16 @@
               "key": "knn-canberra-5",
               "title": "k-NN Canberra, k = 5",
               "accuracy": {
-                "mean": 56.89,
+                "mean": 56.8935427574171,
                 "sd": null,
-                "min": 56.89,
-                "max": 56.89
+                "min": 56.8935427574171,
+                "max": 56.8935427574171
               },
               "balanced_accuracy": {
-                "mean": 54.96,
+                "mean": 54.960102262163005,
                 "sd": null,
-                "min": 54.96,
-                "max": 54.96
+                "min": 54.960102262163005,
+                "max": 54.960102262163005
               },
               "refusals": [
                 0
@@ -224,16 +224,16 @@
               "key": "cs-model-euclidean-0.1",
               "title": "CS-model Euclidean, α = 0.1",
               "accuracy": {
-                "mean": 57.42,
+                "mean": 57.417102966841185,
                 "sd": null,
-                "min": 57.42,
-                "max": 57.42
+                "min": 57.417102966841185,
+                "max": 57.417102966841185
               },
               "balanced_accuracy": {
-                "mean": 47.51,
+                "mean": 47.51220173535792,
                 "sd": null,
-                "min": 47.51,
-                "max": 47.51
+                "min": 47.51220173535792,
+                "max": 47.51220173535792
               },
               "refusals": [
                 0
@@ -245,16 +245,16 @@
               "key": "cs-model-euclidean-0.2",
               "title": "CS-model Euclidean, α = 0.2",
               "accuracy": {
-                "mean": 56.02,
+                "mean": 56.02094240837696,
                 "sd": null,
-                "min": 56.02,
-                "max": 56.02
+                "min": 56.02094240837696,
+                "max": 56.02094240837696
               },
               "balanced_accuracy": {
-                "mean": 51.04,
+                "mean": 51.03811589711806,
                 "sd": null,
-                "min": 51.04,
-                "max": 51.04
+                "min": 51.03811589711806,
+                "max": 51.03811589711806
               },
               "refusals": [
                 0
@@ -266,19 +266,19 @@
               "key": "cs-model-chebyshev-0.1",
               "title": "CS-model Chebyshev, α = 0.1",
               "accuracy": {
-                "mean": 39.62,
+                "mean": 32.809773123909245,
                 "sd": null,
-                "min": 39.62,
-                "max": 39.62
+                "min": 32.809773123909245,
+                "max": 32.809773123909245
               },
               "balanced_accuracy": {
-                "mean": 50.98,
+                "mean": 48.77982646420824,
                 "sd": null,
-                "min": 50.98,
-                "max": 50.98
+                "min": 48.77982646420824,
+                "max": 48.77982646420824
               },
               "refusals": [
-                0
+                9
               ],
               "undefined_rounds": 0,
               "note": ""
@@ -287,16 +287,16 @@
               "key": "cs-model-chebyshev-0.2",
               "title": "CS-model Chebyshev, α = 0.2",
               "accuracy": {
-                "mean": 35.43,
+                "mean": 34.55497382198953,
                 "sd": null,
-                "min": 35.43,
-                "max": 35.43
+                "min": 34.55497382198953,
+                "max": 34.55497382198953
               },
               "balanced_accuracy": {
-                "mean": 52.1,
+                "mean": 49.188487759528975,
                 "sd": null,
-                "min": 52.1,
-                "max": 52.1
+                "min": 49.188487759528975,
+                "max": 49.188487759528975
               },
               "refusals": [
                 0
@@ -308,16 +308,16 @@
               "key": "cs-model-canberra-0.1",
               "title": "CS-model Canberra, α = 0.1",
               "accuracy": {
-                "mean": 77.84,
+                "mean": 77.83595113438045,
                 "sd": null,
-                "min": 77.84,
-                "max": 77.84
+                "min": 77.83595113438045,
+                "max": 77.83595113438045
               },
               "balanced_accuracy": {
-                "mean": 51.08,
+                "mean": 51.07685156492098,
                 "sd": null,
-                "min": 51.08,
-                "max": 51.08
+                "min": 51.07685156492098,
+                "max": 51.07685156492098
               },
               "refusals": [
                 0
@@ -329,16 +329,16 @@
               "key": "cs-model-canberra-0.2",
               "title": "CS-model Canberra, α = 0.2",
               "accuracy": {
-                "mean": 77.84,
+                "mean": 77.83595113438045,
                 "sd": null,
-                "min": 77.84,
-                "max": 77.84
+                "min": 77.83595113438045,
+                "max": 77.83595113438045
               },
               "balanced_accuracy": {
-                "mean": 51.08,
+                "mean": 51.07685156492098,
                 "sd": null,
-                "min": 51.08,
-                "max": 51.08
+                "min": 51.07685156492098,
+                "max": 51.07685156492098
               },
               "refusals": [
                 0
@@ -375,22 +375,22 @@
           "classified": [
             573
           ],
-          "majority_rate": 80.5,
+          "majority_rate": 80.45375218150087,
           "methods": [
             {
               "key": "svm",
               "title": "SVM",
               "accuracy": {
-                "mean": 61.78,
+                "mean": 61.78010471204188,
                 "sd": null,
-                "min": 61.78,
-                "max": 61.78
+                "min": 61.78010471204188,
+                "max": 61.78010471204188
               },
               "balanced_accuracy": {
-                "mean": 58.33,
+                "mean": 58.33494731949178,
                 "sd": null,
-                "min": 58.33,
-                "max": 58.33
+                "min": 58.33494731949178,
+                "max": 58.33494731949178
               },
               "refusals": [
                 0
@@ -402,16 +402,16 @@
               "key": "random-forest",
               "title": "Random Forest",
               "accuracy": {
-                "mean": 60.21,
+                "mean": 60.20942408376963,
                 "sd": null,
-                "min": 60.21,
-                "max": 60.21
+                "min": 60.20942408376963,
+                "max": 60.20942408376963
               },
               "balanced_accuracy": {
-                "mean": 56.01,
+                "mean": 56.00693368453672,
                 "sd": null,
-                "min": 56.01,
-                "max": 56.01
+                "min": 56.00693368453672,
+                "max": 56.00693368453672
               },
               "refusals": [
                 0
@@ -423,16 +423,16 @@
               "key": "knn-euclidean-3",
               "title": "k-NN Euclidean, k = 3",
               "accuracy": {
-                "mean": 57.94,
+                "mean": 57.940663176265275,
                 "sd": null,
-                "min": 57.94,
-                "max": 57.94
+                "min": 57.940663176265275,
+                "max": 57.940663176265275
               },
               "balanced_accuracy": {
-                "mean": 54.6,
+                "mean": 54.59695537651069,
                 "sd": null,
-                "min": 54.6,
-                "max": 54.6
+                "min": 54.59695537651069,
+                "max": 54.59695537651069
               },
               "refusals": [
                 0
@@ -444,16 +444,16 @@
               "key": "knn-euclidean-5",
               "title": "k-NN Euclidean, k = 5",
               "accuracy": {
-                "mean": 60.38,
+                "mean": 60.38394415357766,
                 "sd": null,
-                "min": 60.38,
-                "max": 60.38
+                "min": 60.38394415357766,
+                "max": 60.38394415357766
               },
               "balanced_accuracy": {
-                "mean": 56.79,
+                "mean": 56.7913309575457,
                 "sd": null,
-                "min": 56.79,
-                "max": 56.79
+                "min": 56.7913309575457,
+                "max": 56.7913309575457
               },
               "refusals": [
                 0
@@ -465,16 +465,16 @@
               "key": "knn-chebyshev-3",
               "title": "k-NN Chebyshev, k = 3",
               "accuracy": {
-                "mean": 59.51,
+                "mean": 60.20942408376963,
                 "sd": null,
-                "min": 59.51,
-                "max": 59.51
+                "min": 60.20942408376963,
+                "max": 60.20942408376963
               },
               "balanced_accuracy": {
-                "mean": 51.52,
+                "mean": 54.31709017663464,
                 "sd": null,
-                "min": 51.52,
-                "max": 51.52
+                "min": 54.31709017663464,
+                "max": 54.31709017663464
               },
               "refusals": [
                 0
@@ -486,16 +486,16 @@
               "key": "knn-chebyshev-5",
               "title": "k-NN Chebyshev, k = 5",
               "accuracy": {
-                "mean": 60.03,
+                "mean": 62.30366492146597,
                 "sd": null,
-                "min": 60.03,
-                "max": 60.03
+                "min": 62.30366492146597,
+                "max": 62.30366492146597
               },
               "balanced_accuracy": {
-                "mean": 52.52,
+                "mean": 55.95657731639293,
                 "sd": null,
-                "min": 52.52,
-                "max": 52.52
+                "min": 55.95657731639293,
+                "max": 55.95657731639293
               },
               "refusals": [
                 0
@@ -507,16 +507,16 @@
               "key": "knn-canberra-3",
               "title": "k-NN Canberra, k = 3",
               "accuracy": {
-                "mean": 59.51,
+                "mean": 59.51134380453752,
                 "sd": null,
-                "min": 59.51,
-                "max": 59.51
+                "min": 59.51134380453752,
+                "max": 59.51134380453752
               },
               "balanced_accuracy": {
-                "mean": 54.22,
+                "mean": 54.22121939882244,
                 "sd": null,
-                "min": 54.22,
-                "max": 54.22
+                "min": 54.22121939882244,
+                "max": 54.22121939882244
               },
               "refusals": [
                 0
@@ -528,16 +528,16 @@
               "key": "knn-canberra-5",
               "title": "k-NN Canberra, k = 5",
               "accuracy": {
-                "mean": 60.38,
+                "mean": 60.38394415357766,
                 "sd": null,
-                "min": 60.38,
-                "max": 60.38
+                "min": 60.38394415357766,
+                "max": 60.38394415357766
               },
               "balanced_accuracy": {
-                "mean": 56.45,
+                "mean": 56.45336225596529,
                 "sd": null,
-                "min": 56.45,
-                "max": 56.45
+                "min": 56.45336225596529,
+                "max": 56.45336225596529
               },
               "refusals": [
                 0
@@ -549,16 +549,16 @@
               "key": "cs-model-euclidean-0.1",
               "title": "CS-model Euclidean, α = 0.1",
               "accuracy": {
-                "mean": 77.66,
+                "mean": 77.66143106457243,
                 "sd": null,
-                "min": 77.66,
-                "max": 77.66
+                "min": 77.66143106457243,
+                "max": 77.66143106457243
               },
               "balanced_accuracy": {
-                "mean": 48.94,
+                "mean": 48.940579485590334,
                 "sd": null,
-                "min": 48.94,
-                "max": 48.94
+                "min": 48.940579485590334,
+                "max": 48.940579485590334
               },
               "refusals": [
                 0
@@ -570,16 +570,16 @@
               "key": "cs-model-euclidean-0.2",
               "title": "CS-model Euclidean, α = 0.2",
               "accuracy": {
-                "mean": 77.66,
+                "mean": 77.66143106457243,
                 "sd": null,
-                "min": 77.66,
-                "max": 77.66
+                "min": 77.66143106457243,
+                "max": 77.66143106457243
               },
               "balanced_accuracy": {
-                "mean": 48.94,
+                "mean": 48.940579485590334,
                 "sd": null,
-                "min": 48.94,
-                "max": 48.94
+                "min": 48.940579485590334,
+                "max": 48.940579485590334
               },
               "refusals": [
                 0
@@ -591,19 +591,19 @@
               "key": "cs-model-chebyshev-0.1",
               "title": "CS-model Chebyshev, α = 0.1",
               "accuracy": {
-                "mean": 78.88,
+                "mean": 69.10994764397905,
                 "sd": null,
-                "min": 78.88,
-                "max": 78.88
+                "min": 69.10994764397905,
+                "max": 69.10994764397905
               },
               "balanced_accuracy": {
-                "mean": 54.77,
+                "mean": 55.45495041834522,
                 "sd": null,
-                "min": 54.77,
-                "max": 54.77
+                "min": 55.45495041834522,
+                "max": 55.45495041834522
               },
               "refusals": [
-                0
+                11
               ],
               "undefined_rounds": 0,
               "note": ""
@@ -612,19 +612,19 @@
               "key": "cs-model-chebyshev-0.2",
               "title": "CS-model Chebyshev, α = 0.2",
               "accuracy": {
-                "mean": 29.67,
+                "mean": 77.66143106457243,
                 "sd": null,
-                "min": 29.67,
-                "max": 29.67
+                "min": 77.66143106457243,
+                "max": 77.66143106457243
               },
               "balanced_accuracy": {
-                "mean": 52.24,
+                "mean": 52.6582352029749,
                 "sd": null,
-                "min": 52.24,
-                "max": 52.24
+                "min": 52.6582352029749,
+                "max": 52.6582352029749
               },
               "refusals": [
-                0
+                1
               ],
               "undefined_rounds": 0,
               "note": ""
@@ -633,16 +633,16 @@
               "key": "cs-model-canberra-0.1",
               "title": "CS-model Canberra, α = 0.1",
               "accuracy": {
-                "mean": 21.29,
+                "mean": 21.291448516579408,
                 "sd": null,
-                "min": 21.29,
-                "max": 21.29
+                "min": 21.291448516579408,
+                "max": 21.291448516579408
               },
               "balanced_accuracy": {
-                "mean": 49.06,
+                "mean": 49.05678648899907,
                 "sd": null,
-                "min": 49.06,
-                "max": 49.06
+                "min": 49.05678648899907,
+                "max": 49.05678648899907
               },
               "refusals": [
                 0
@@ -654,16 +654,16 @@
               "key": "cs-model-canberra-0.2",
               "title": "CS-model Canberra, α = 0.2",
               "accuracy": {
-                "mean": 21.29,
+                "mean": 21.291448516579408,
                 "sd": null,
-                "min": 21.29,
-                "max": 21.29
+                "min": 21.291448516579408,
+                "max": 21.291448516579408
               },
               "balanced_accuracy": {
-                "mean": 49.06,
+                "mean": 49.05678648899907,
                 "sd": null,
-                "min": 49.06,
-                "max": 49.06
+                "min": 49.05678648899907,
+                "max": 49.05678648899907
               },
               "refusals": [
                 0

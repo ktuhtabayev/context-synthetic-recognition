@@ -47,6 +47,8 @@ from context_synthetic_recognition.data import (
 )
 from context_synthetic_recognition.data.catalog import ENVIRONMENT_VARIABLE
 from context_synthetic_recognition.errors import DatasetError, ModelUndefinedError
+from context_synthetic_recognition.export.tables import Joined
+from context_synthetic_recognition.export.text import format_cell
 from context_synthetic_recognition.services import comparison as service
 from context_synthetic_recognition.services.comparison import (
     CHECKSUMS,
@@ -122,71 +124,75 @@ QUANTITATIVE = {
 ALL_SPLITS = (*SPLITS, HEART_SPLIT, *SPAMBASE_SPLITS)
 """Every split file: the three of the comparison tables, Heart's and Spambase's two."""
 
-MAJORITY = {"German-336": 75.90, "German-341": 79.97, "German-367": 80.57}
+MAJORITY = {
+    "German-336": 75.90361445783132,
+    "German-341": 79.96965098634294,
+    "German-367": 80.56872037914692,
+}
 """Majority-class rate of the test sample, %."""
 
 PINNED = {
     "German-336": {
-        "svm": (74.85, 70.63, 83.63),
-        "random-forest": (74.25, 69.81, 100.0),
-        "knn-euclidean-3": (57.38, 50.60, 58.93),
-        "knn-euclidean-5": (60.09, 51.74, 55.95),
-        "knn-chebyshev-3": (54.37, 46.48, 54.17),
-        "knn-chebyshev-5": (56.78, 48.71, 55.36),
-        "knn-canberra-3": (57.08, 51.68, 61.01),
-        "knn-canberra-5": (60.09, 53.02, 58.93),
-        "knn-zhuravlyov-3": (68.83, 61.55, 50.30),
-        "knn-zhuravlyov-5": (73.49, 64.20, 54.17),
+        "svm": (74.84939759036145, 70.63492063492063, 83.63095238095238),
+        "random-forest": (74.24698795180723, 69.81150793650795, 100.0),
+        "knn-euclidean-3": (57.37951807228916, 50.595238095238095, 58.92857142857143),
+        "knn-euclidean-5": (60.09036144578314, 51.74107142857143, 55.952380952380956),
+        "knn-chebyshev-3": (54.36746987951807, 46.47817460317461, 54.46428571428571),
+        "knn-chebyshev-5": (56.62650602409639, 48.60615079365079, 55.654761904761905),
+        "knn-canberra-3": (57.07831325301205, 51.676587301587304, 61.011904761904766),
+        "knn-canberra-5": (60.09036144578314, 53.02083333333333, 58.92857142857143),
+        "knn-zhuravlyov-3": (68.82530120481928, 61.54761904761905, 50.297619047619044),
+        "knn-zhuravlyov-5": (73.49397590361446, 64.19642857142858, 54.166666666666664),
     },
     "German-341": {
-        "svm": (50.68, 52.41, 59.53),
-        "random-forest": (56.45, 52.61, 100.0),
-        "knn-euclidean-3": (58.42, 54.98, 48.97),
-        "knn-euclidean-5": (54.78, 49.58, 53.08),
-        "knn-chebyshev-3": (58.88, 54.13, 48.09),
-        "knn-chebyshev-5": (59.64, 53.75, 54.25),
-        "knn-canberra-3": (54.63, 52.89, 46.04),
-        "knn-canberra-5": (56.75, 55.07, 49.56),
+        "svm": (50.682852807283766, 52.41432350066126, 59.530791788856305),
+        "random-forest": (56.449165402124436, 52.61270197228451, 100.0),
+        "knn-euclidean-3": (58.421851289833086, 54.981743430510036, 48.97360703812317),
+        "knn-euclidean-5": (54.77996965098634, 49.58168017940314, 53.0791788856305),
+        "knn-chebyshev-3": (59.028831562974204, 54.22560519809097, 48.09384164222874),
+        "knn-chebyshev-5": (59.48406676783004, 51.67112299465241, 53.3724340175953),
+        "knn-canberra-3": (54.62822458270106, 52.893738140417454, 46.04105571847507),
+        "knn-canberra-5": (56.752655538694995, 55.07374504053821, 49.56011730205279),
     },
     "German-367": {
-        "svm": (61.14, 57.99, 62.67),
-        "random-forest": (59.87, 55.97, 100.0),
-        "knn-euclidean-3": (57.50, 54.81, 50.68),
-        "knn-euclidean-5": (59.87, 56.59, 50.68),
-        "knn-chebyshev-3": (59.08, 51.47, 50.68),
-        "knn-chebyshev-5": (60.19, 53.39, 50.14),
-        "knn-canberra-3": (58.61, 53.96, 47.96),
-        "knn-canberra-5": (60.03, 56.69, 48.50),
+        "svm": (61.137440758293835, 57.99139167862266, 62.67029972752044),
+        "random-forest": (59.87361769352291, 55.973218555714965, 100.0),
+        "knn-euclidean-3": (57.50394944707741, 54.81109516977523, 50.68119891008175),
+        "knn-euclidean-5": (59.87361769352291, 56.590148254423724, 50.68119891008175),
+        "knn-chebyshev-3": (59.71563981042654, 54.64131994261119, 51.771117166212534),
+        "knn-chebyshev-5": (62.24328593996841, 56.518412242945956, 51.22615803814714),
+        "knn-canberra-3": (58.60979462875198, 53.95504543280727, 47.956403269754766),
+        "knn-canberra-5": (60.03159557661928, 56.688187470109995, 48.50136239782017),
     },
 }
 """Test accuracy, balanced accuracy (test) and training accuracy (Definition 2), %."""
 
 CS_MODEL = {
     "German-336": {
-        "cs-model-euclidean-0.1": (62.95, 51.92, 58.93, 2),
-        "cs-model-euclidean-0.2": (69.13, 50.87, 59.23, 0),
-        "cs-model-chebyshev-0.1": (30.87, 48.07, 44.94, 0),
-        "cs-model-chebyshev-0.2": (30.87, 48.07, 44.94, 0),
-        "cs-model-canberra-0.1": (70.18, 53.06, 61.01, 18),
-        "cs-model-canberra-0.2": (69.88, 53.50, 61.31, 20),
-        "cs-model-zhuravlyov-0.1": (71.54, 53.31, 62.20, 21),
-        "cs-model-zhuravlyov-0.2": (68.07, 56.36, 63.69, 0),
+        "cs-model-euclidean-0.1": (62.951807228915655, 51.919642857142854, 58.92857142857143, 2),
+        "cs-model-euclidean-0.2": (69.12650602409639, 50.86805555555556, 59.226190476190474, 0),
+        "cs-model-chebyshev-0.1": (31.024096385542173, 48.37797619047619, 44.94047619047619, 0),
+        "cs-model-chebyshev-0.2": (31.024096385542173, 48.37797619047619, 44.94047619047619, 0),
+        "cs-model-canberra-0.1": (70.18072289156626, 53.05555555555556, 61.011904761904766, 18),
+        "cs-model-canberra-0.2": (69.87951807228916, 53.49702380952381, 61.30952380952381, 20),
+        "cs-model-zhuravlyov-0.1": (71.53614457831326, 53.30853174603174, 62.202380952380956, 21),
+        "cs-model-zhuravlyov-0.2": (68.07228915662651, 56.35912698412698, 63.69047619047619, 0),
     },
     "German-341": {
-        "cs-model-euclidean-0.1": (56.90, 48.07, 53.08, 0),
-        "cs-model-euclidean-0.2": (56.15, 52.42, 52.20, 0),
-        "cs-model-chebyshev-0.1": (39.15, 49.18, 53.37, 0),
-        "cs-model-chebyshev-0.2": (35.51, 50.59, 52.20, 0),
-        "cs-model-canberra-0.1": (77.39, 51.23, 51.32, 0),
-        "cs-model-canberra-0.2": (77.39, 51.23, 51.32, 0),
+        "cs-model-euclidean-0.1": (56.904400606980275, 48.070841239721695, 53.0791788856305, 0),
+        "cs-model-euclidean-0.2": (56.145675265553876, 52.422948651601395, 52.19941348973607, 0),
+        "cs-model-chebyshev-0.1": (32.01820940819423, 47.55836352136163, 53.95894428152492, 9),
+        "cs-model-chebyshev-0.2": (33.8391502276176, 47.845149790121326, 54.252199413489734, 0),
+        "cs-model-canberra-0.1": (77.38998482549317, 51.22620895865677, 51.31964809384164, 0),
+        "cs-model-canberra-0.2": (77.38998482549317, 51.22620895865677, 51.31964809384164, 0),
     },
     "German-367": {
-        "cs-model-euclidean-0.1": (77.41, 48.66, 53.95, 0),
-        "cs-model-euclidean-0.2": (77.41, 48.66, 53.95, 0),
-        "cs-model-chebyshev-0.1": (78.36, 54.18, 54.77, 0),
-        "cs-model-chebyshev-0.2": (29.07, 51.04, 51.23, 0),
-        "cs-model-canberra-0.1": (21.33, 49.33, 49.05, 0),
-        "cs-model-canberra-0.2": (21.33, 49.33, 49.05, 0),
+        "cs-model-euclidean-0.1": (77.40916271721959, 48.65614538498326, 53.950953678474114, 0),
+        "cs-model-euclidean-0.2": (77.40916271721959, 48.65614538498326, 53.950953678474114, 0),
+        "cs-model-chebyshev-0.1": (68.72037914691943, 55.294117647058826, 55.04087193460491, 12),
+        "cs-model-chebyshev-0.2": (77.40916271721959, 52.049258727881394, 56.403269754768395, 1),
+        "cs-model-canberra-0.1": (21.32701421800948, 49.325681492109034, 49.04632152588556, 0),
+        "cs-model-canberra-0.2": (21.32701421800948, 49.325681492109034, 49.04632152588556, 0),
     },
 }
 """The CS-model (ADR-080): test accuracy (refusals as errors), balanced accuracy, training
@@ -194,7 +200,8 @@ accuracy (Definition 2), %, and the refusals on the test sample."""
 
 
 def percent(value: float) -> float:
-    return round(100 * value, 2)
+    """A share as the comparison stores it: 100·value, in full (ADR-097)."""
+    return 100 * value
 
 
 @pytest.fixture(scope="module")
@@ -343,7 +350,7 @@ def test_the_methods_and_their_tables(outcome: ComparisonOutcome) -> None:
         german_336.method("logistic-regression")
     config = comparison_config(SPLITS[0])
     assert config.seed == 42
-    assert config.local_context.distance_decimals == 10
+    assert "decimals" not in str(config.local_context.model_dump())  # nothing rounds (ADR-097)
     assert [o.label for o in config.local_context.operators] == [
         "Euclidean",
         "Chebyshev",
@@ -361,16 +368,30 @@ def test_comparison_tables(outcome: ComparisonOutcome) -> None:
         "German · Chebyshev split · training 367 (190, 177)",
     )
     assert standard.columns == ("Method", *columns)
-    assert standard.rows == (
-        ("SVM", 74.85, 50.68, 61.14),
-        ("Random Forest", 74.25, 56.45, 59.87),
+    tests = {key: {m: v[0] for m, v in methods.items()} for key, methods in PINNED.items()}
+    keys = ("German-336", "German-341", "German-367")
+    assert standard.rows == tuple(
+        (title, *(tests[key][method] for key in keys))
+        for method, title in (("svm", "SVM"), ("random-forest", "Random Forest"))
     )
     assert knn.columns == ("Metric", *columns)
-    assert knn.rows == (
-        ("Euclidean", "57.38 / 60.09", "58.42 / 54.78", "57.50 / 59.87"),
-        ("Chebyshev", "54.37 / 56.78", "58.88 / 59.64", "59.08 / 60.19"),
-        ("Canberra", "57.08 / 60.09", "54.63 / 56.75", "58.61 / 60.03"),
+    assert knn.rows == tuple(
+        (
+            title,
+            *(
+                Joined((tests[key][f"knn-{metric}-3"], tests[key][f"knn-{metric}-5"]))
+                for key in keys
+            ),
+        )
+        for metric, title in (
+            ("euclidean", "Euclidean"),
+            ("chebyshev", "Chebyshev"),
+            ("canberra", "Canberra"),
+        )
     )
+    # printed with two decimals, kept in full
+    assert format_cell(knn.rows[1][1], 2) == "54.37 / 56.63"
+    assert str(knn.rows[1][1]) == "54.36746987951807 / 56.62650602409639"
     majority = (
         "Majority-class rate of the test sample: 75.90 % (German · Zhuravlyov split · training "
         "336), 79.97 % (German · Euclidean split · training 341), 80.57 % (German · Chebyshev "
@@ -379,7 +400,7 @@ def test_comparison_tables(outcome: ComparisonOutcome) -> None:
     assert majority in standard.note
     assert majority in knn.note
     assert "random_state = 42" in standard.note
-    assert "10 decimals" in knn.note
+    assert "distances are not rounded" in knn.note
     assert len(results.rows) == 46  # 26 methods, 20 CS-models
     assert results.rows[0][:5] == (
         columns[0],
@@ -430,11 +451,11 @@ def test_the_summary(outcome: ComparisonOutcome) -> None:
     assert note.count("Both use every feature of the file") == 1  # the shared facts, once
     assert split["file_sha256"] == FILES[split["file"]]
     assert split["training"] == {"n": 336, "K1": 196, "K2": 140}
-    assert split["majority_rate"] == 75.9
+    assert split["majority_rate"] == MAJORITY["German-336"]
     svm = split["methods"][0]
     assert svm["test"] == {
-        "accuracy": 74.85,
-        "balanced_accuracy": 70.63,
+        "accuracy": PINNED["German-336"]["svm"][0],
+        "balanced_accuracy": PINNED["German-336"]["svm"][1],
         "correct": 497,
         "n": 664,
         "refusals": 0,
@@ -446,7 +467,9 @@ def test_the_summary(outcome: ComparisonOutcome) -> None:
     assert zhuravlyov["key"] == "cs-model-zhuravlyov-0.1"
     assert (zhuravlyov["r"], zhuravlyov["left_out_zero"]) == (20, 0)
     assert zhuravlyov["test"]["refusals"] == 21
-    assert zhuravlyov["test"]["accuracy_answered"] == 73.87
+    assert zhuravlyov["test"]["accuracy_answered"] == 100 * (
+        475 / 643
+    )  # 475 of the 643 answered, in full
 
 
 def test_two_classes_are_needed(outcome: ComparisonOutcome) -> None:
@@ -486,7 +509,10 @@ def test_the_checksums_of_the_committed_results() -> None:
 
 def test_the_committed_tables_hold_the_pinned_numbers() -> None:
     standard = (OUT / "standard-classifiers.csv").read_text(encoding="utf-8-sig").splitlines()
-    assert standard[1:] == ["SVM,74.85,50.68,61.14", "Random Forest,74.25,56.45,59.87"]
+    assert standard[1:] == [  # the full values (ADR-097)
+        "SVM,74.84939759036145,50.682852807283766,61.137440758293835",
+        "Random Forest,74.24698795180723,56.449165402124436,59.87361769352291",
+    ]
     # the CSV files carry a byte-order mark, so that Excel reads them as UTF-8 (ADR-083)
     for name in ("standard-classifiers.csv", "knn-by-metric.csv", "cs-model.csv", "results.csv"):
         data = (OUT / name).read_bytes()
@@ -495,7 +521,7 @@ def test_the_committed_tables_hold_the_pinned_numbers() -> None:
     for name in ("standard-classifiers.md", "standard-classifiers.tex", "summary.json", CHECKSUMS):
         assert not (OUT / name).read_bytes().startswith(b"\xef\xbb\xbf"), name
     knn = (OUT / "knn-by-metric.md").read_text(encoding="utf-8")
-    assert "| Chebyshev | 54.37 / 56.78 | 58.88 / 59.64 | 59.08 / 60.19 |" in knn
+    assert "| Chebyshev | 54.37 / 56.63 | 59.03 / 59.48 | 59.72 / 62.24 |" in knn
     tex = (OUT / "standard-classifiers.tex").read_text(encoding="utf-8")
     assert r"\label{tab:standard-classifiers}" in tex
     assert "SVM & 74.85 & 50.68 & 61.14" in tex
@@ -730,12 +756,26 @@ def test_the_cs_model_table(outcome: ComparisonOutcome) -> None:
     table = outcome.tables[2]
     assert table.key == "cs-model"
     assert table.title.startswith("CS-model on the same samples")
-    assert table.rows == (
-        ("Euclidean", "62.95 / 69.13", "56.90 / 56.15", "77.41 / 77.41"),
-        ("Chebyshev", "30.87 / 30.87", "39.15 / 35.51", "78.36 / 29.07"),
-        ("Canberra", "70.18 / 69.88", "77.39 / 77.39", "21.33 / 21.33"),
-        ("Zhuravlyov", "71.54 / 68.07", None, None),
+    keys = ("German-336", "German-341", "German-367")
+
+    def cell(key: str, metric: str) -> Joined | None:
+        found = [CS_MODEL[key].get(f"cs-model-{metric}-{a}") for a in (0.1, 0.2)]
+        return None if found[0] is None else Joined(tuple(v[0] for v in found if v))
+
+    assert table.rows == tuple(
+        (title, *(cell(key, metric) for key in keys))
+        for metric, title in (
+            ("euclidean", "Euclidean"),
+            ("chebyshev", "Chebyshev"),
+            ("canberra", "Canberra"),
+            ("zhuravlyov", "Zhuravlyov"),
+        )
     )
+    assert [format_cell(c, 2) for c in table.rows[1][1:]] == [
+        "31.02 / 31.02",
+        "32.02 / 33.84",
+        "68.72 / 77.41",
+    ]
     assert "Refusals count as errors (Definition 3)" in table.note
 
 
@@ -762,7 +802,8 @@ def test_an_undefined_cs_model_is_reported(
     assert {m.undefined for m in models} == {"no admissible k"}
     assert all(m.test is None and m.r is None for m in models)
     result = replace(outcome.results[1], cs_model=models)
-    assert cs_model_table([result]).rows[0] == ("Euclidean", "— / —")
+    assert cs_model_table([result]).rows[0] == ("Euclidean", Joined((None, None)))
+    assert format_cell(cs_model_table([result]).rows[0][1]) == "— / —"
     row = results_table([result]).rows[8]
     assert row[2] == "CS-model Euclidean, α = 0.1"
     assert row[12:] == (None,) * 7

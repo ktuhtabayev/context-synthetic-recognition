@@ -26,8 +26,13 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QBrush, QColor, QFont
 
 from context_synthetic_recognition.data import Dataset
-from context_synthetic_recognition.export.tables import Cell, Table
-from context_synthetic_recognition.export.text import DEFAULT_DECIMALS, format_cell, is_numeric
+from context_synthetic_recognition.export.tables import Cell, Joined, Table
+from context_synthetic_recognition.export.text import (
+    DEFAULT_DECIMALS,
+    format_cell,
+    full_text,
+    is_numeric,
+)
 from context_synthetic_recognition.export.view import RunView
 from context_synthetic_recognition.gui.theme import LIGHT, CellRole, Palette
 from context_synthetic_recognition.notation import additional_name, synthetic_name
@@ -341,8 +346,8 @@ class TableModel(QAbstractTableModel):
             return int(horizontal | Qt.AlignmentFlag.AlignVCenter)
         if role == Qt.ItemDataRole.ToolTipRole:
             # the exact value; a text in full, so that a long one is never cut off unread
-            if isinstance(value, float):
-                return repr(value)
+            if isinstance(value, float | Joined):
+                return full_text(value)
             return value if isinstance(value, str) and len(value) > TOOLTIP_TEXT else None
         if role == Qt.ItemDataRole.FontRole:
             return self._bold if column < self.table.labels else None

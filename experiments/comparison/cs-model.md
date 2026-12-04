@@ -3,7 +3,7 @@
 | Metric | German · Zhuravlyov split · training 336 (196, 140) | German · Euclidean split · training 341 (173, 168) | German · Chebyshev split · training 367 (190, 177) |
 | :--- | :--- | :--- | :--- |
 | Euclidean | 62.95 / 69.13 | 56.90 / 56.15 | 77.41 / 77.41 |
-| Chebyshev | 30.87 / 30.87 | 39.15 / 35.51 | 78.36 / 29.07 |
+| Chebyshev | 31.02 / 31.02 | 32.02 / 33.84 | 68.72 / 77.41 |
 | Canberra | 70.18 / 69.88 | 77.39 / 77.39 | 21.33 / 21.33 |
 | Zhuravlyov | 71.54 / 68.07 | — | — |
 

@@ -140,9 +140,7 @@ def knn_vote(data: BaselineInput, params: KnnVoteParams | None = None, /) -> lis
         reference = scaling.transform(train.X)
         targets = scaling.transform(X)
         operator = unfitted.fit(reference)
-        D = operator.distances(
-            targets, reference, decimals=data.config.local_context.distance_decimals
-        )
+        D = operator.distances(targets, reference)
         order = neighbour_order(D, data.exclude)
         usable = [k for k in chosen.ks if k <= order.shape[1]]
         chi1 = k1_counts(order, y, usable) if usable else np.empty((targets.shape[0], 0))

@@ -70,7 +70,7 @@ def rips_distances(dataset: Dataset, config: RIPSConfig, working: IntArray) -> F
     )
     Z = scaling.transform(dataset.X)
     operator = operators[0].fit(Z[working])
-    D = operator.distances(Z, Z, decimals=config.distance_decimals)
+    D = operator.distances(Z, Z)
     np.fill_diagonal(D, 0.0)
     return D
 
@@ -94,5 +94,4 @@ def select_precedents(dataset: Dataset, config: RIPSConfig | None = None) -> RIP
         dataset.class_index,
         test_sample=T,
         settings=settings,
-        decimals=chosen.distance_decimals,
     )

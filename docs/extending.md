@@ -7,7 +7,7 @@ a function with the signature of its kind; it may declare a parameter type, whic
 | Kind | Registry | Signature | Default |
 |---|---|---|---|
 | normalizer | `core.local_context.normalizers.NORMALIZERS` | `(X, quantitative, params) → Scaling` | `minmax` |
-| metric | `core.local_context.metrics.METRICS` | `(A, B, quantitative, decimals, params) → distances`, with optional [traits](#metric-traits) | `zhuravlyov` |
+| metric | `core.local_context.metrics.METRICS` | `(A, B, quantitative, params) → distances`, with optional [traits](#metric-traits) | `zhuravlyov` |
 | k strategy | `core.local_context.admissible_k.K_STRATEGIES` | `(class_sizes, params) → AdmissibleK` | `min-class` |
 | encoder | `core.synthetic_features.encoders.ENCODERS` | `(chi1, k, params) → values in {1, 2}` | `formula-5` |
 | informativeness | `core.synthetic_features.contributions.INFORMATIVENESS` | `(InformativenessInputs, params) → float` | `formula-4` |
@@ -64,11 +64,7 @@ import numpy as np
 from pydantic import Field
 from pydantic.dataclasses import dataclass
 
-from context_synthetic_recognition.core.local_context.metrics import (
-    METRICS,
-    round_distances,
-    traits,
-)
+from context_synthetic_recognition.core.local_context.metrics import METRICS, traits
 from context_synthetic_recognition.core.registry import PARAMS_CONFIG
 
 
@@ -79,11 +75,11 @@ class LorentzianParams:
 
 @METRICS.register("lorentzian", params_type=LorentzianParams, summary="Σ_I ln(1 + |x′ − y′| / s)")
 @traits(domain="quantitative")
-def lorentzian(A, B, quantitative, decimals, params):
+def lorentzian(A, B, quantitative, params):
     total = np.zeros((len(A), len(B)))
-    for j in range(A.shape[1]):
+    for j in range(A.shape[1]):  # feature by feature, in feature order
         total += np.log1p(np.abs(A[:, j, None] - B[None, :, j]) / params.scale)
-    return round_distances(total, decimals)
+    return total
 ```
 
 It can then be used as an operator:
@@ -116,6 +112,8 @@ is heterogeneous and needs no fit.
 ```python
 from dataclasses import dataclass as state
 
+from context_synthetic_recognition.core.arrays import ordered_sum
+
 
 @state(frozen=True)
 class Spread:
@@ -123,24 +121,28 @@ class Spread:
 
 
 def fit_spread(Z, quantitative, params):
-    deviation = Z.std(axis=0)
+    mean = ordered_sum(Z, axis=0) / len(Z)  # object by object, not numpy's pairwise sum
+    deviation = np.sqrt(ordered_sum((Z - mean) ** 2, axis=0) / len(Z))
     return Spread(np.where(deviation > 0, deviation, np.inf))  # no spread: the feature adds 0
 
 
 @METRICS.register("standardized-manhattan", summary="Σ_I |x′ − y′| / stdⱼ")
 @traits(domain="quantitative", fit=fit_spread)
-def standardized_manhattan(A, B, quantitative, decimals, params):
+def standardized_manhattan(A, B, quantitative, params):
     total = np.zeros((len(A), len(B)))
     for j in range(A.shape[1]):
         total += np.abs(A[:, j, None] - B[None, :, j]) / params.scale[j]
-    return round_distances(total, decimals)
+    return total
 ```
 
 ## Rules a plug-in must keep
 
-- **Metrics** return distances rounded to `decimals` (use `round_distances`), so that equal
-  distances tie exactly and the tie rule (smaller original index) decides (ADR-008). A metric
-  never reads a class label: its fit step is not given any (ADR-050, ADR-051).
+- **Metrics** return the distances as computed, never rounded, and add their terms feature by
+  feature in feature order (a loop over the columns, or `core.arrays.ordered_sum`) — not with
+  numpy's pairwise `sum`, `@` or `einsum` — so that a distance is the same double whatever the
+  shape or layout of the arrays; only equal doubles tie, and then the smaller original index
+  comes first (ADR-097). A metric never reads a class label: its fit step is not given any
+  (ADR-050, ADR-051).
 - **Normalizers** estimate their constants on the training objects only, never change nominal
   codes and map a quantitative feature without spread to 0 (ADR-052).
 - **k strategies** take the class sizes of the training sample and return odd k only; the
