@@ -52,6 +52,8 @@ and percentage is the IEEE-754 double the arithmetic gives; only the printed for
 
 ## [0.11.0] — 2026-11-25 — Every split file a sample, and nine evaluation designs
 
+Its GitHub Release and its tag were removed on 2026-12-04; 0.12.0 includes these changes.
+
 Every split file of `datasets/splits` is found and checked by its name, the *Classifiers* page
 shows the samples as a tree of datasets, the comparison tables are named by their content and
 every method shows its own settings; nine evaluation designs use the same split files in other
@@ -124,6 +126,8 @@ folds, by training size and across splits.
   `datasets/splits`, and the self-test lists the samples of every part by dataset.
 
 ## [0.10.0] — 2026-11-24 — Standard classifiers and a staged Classifiers page
+
+Its GitHub Release and its tag were removed on 2026-12-04; 0.12.0 includes these changes.
 
 Standard classifiers on the article's training and test samples (the Standard classifiers and
 k-NN by metric tables), with the CS-model beside them, the split files read by the author's

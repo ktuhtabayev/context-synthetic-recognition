@@ -1197,7 +1197,9 @@ repository.*
   request, the GitHub Release v0.8.0 and its tag `v0.8.0` were deleted; the 0.8.0 code stays in the
   history. On 2026-11-24, after v0.10.0 was published, the GitHub Release v0.9.0, its download and
   its tag `v0.9.0` were deleted the same way, at the author's request: v0.10.0 is the only published
-  release.)
+  release. On 2026-12-04, after v0.12.0 was published, the GitHub Releases v0.11.0 and v0.10.0,
+  their downloads and their tags were deleted the same way, at the author's request: v0.12.0 is the
+  only published release, and the code of every version stays in the history.)
 - The four workbooks used as acceptance tests are copied byte for byte to `tests/data/workbooks/`
   under neutral names: *Excel experiment*, *Synthetic features by k-NN*, *Additional features* and
   *Meta-algorithm* (each `[Heart-Disease (10, 13, 2)].xlsx`); a test pins their SHA-256 checksums.
