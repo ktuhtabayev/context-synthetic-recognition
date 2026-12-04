@@ -12,10 +12,19 @@ Non-negotiables (details in DECISIONS.md):
   meta-algorithm → evaluation. Names come from `docs/glossary.md`.
 - The Excel experiment workbook (`tests/data/workbooks/Excel experiment [Heart-Disease (10, 13, 2)].xlsx`)
   and the three check workbooks beside it are acceptance tests (tolerance 1e-9), run with the
-  preset `excel-experiment`; `csr validate` must pass.
+  preset `excel-experiment`; `csr validate` must pass. The workbook rounds its scores, the package
+  does not: the 13 cells where that breaks a tie are recorded differences (ADR-097), never fixed by
+  rounding.
 - Admissible k: odd, k_min = 3, by default k ≤ min|Kᵢ| of the training classes — never hard-coded.
-- Distances rounded to 10 decimals; ties → smaller original index; normalization fitted on the
-  training objects only (for R-IPS on E₁ = E₀ ∖ T).
+- Exact values (ADR-097): no computed value is rounded, truncated, clipped to a precision or
+  snapped to a grid in core/, evaluation/, comparison/, services/ or data/. Comparisons use the
+  real IEEE-754 doubles (==, <, >) — no isclose/allclose/epsilon in a computation. Sums over
+  features run left to right in feature order (column by column in float64), never numpy's
+  pairwise sum, so a value does not depend on the array's shape or layout. Ties (truly equal
+  doubles) → smaller original index. Rounding only to show a number to a person (GUI labels,
+  report text, Excel number formats, figure ticks); a shown number never feeds a computation and
+  stored or exported values stay in full. `tests/test_exact_values.py` guards the source.
+- Normalization fitted on the training objects only (for R-IPS on E₁ = E₀ ∖ T).
 - A new object is represented and classified without its class (Theorem); every protocol re-fits
   the whole pipeline per fold.
 - Defaults follow the article. Four switches deviate from it when on and are flagged ⚠ in docs,

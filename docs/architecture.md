@@ -63,7 +63,7 @@ flowchart LR
     RIPS --> E["training sample E"]
     RIPS --> T["test sample"]
     E --> N["normalization<br/>(fitted on E)"]
-    N --> D["distances per operator<br/>ρ, ρ_I, ρ_J (rounded 1e-10)"]
+    N --> D["distances per operator<br/>ρ, ρ_I, ρ_J (exact doubles)"]
     D --> O["neighbour order<br/>(distance, index)"]
     O --> MU["μ — own-class count<br/>(training side only)"]
     O --> CHI["χ₁ — K1 count<br/>(class-free)"]

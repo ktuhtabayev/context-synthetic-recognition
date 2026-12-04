@@ -5,6 +5,49 @@ and [Semantic Versioning](https://semver.org/). Each milestone is a minor versio
 
 ## [Unreleased]
 
+Exact values: no computed value is rounded any more (ADR-097). Every distance, score, statistic
+and percentage is the IEEE-754 double the arithmetic gives; only the printed forms shorten it.
+
+### Changed
+
+- Distances are no longer rounded to 10 decimals, nor 1/r(S) in R-IPS, nor the scores
+  score₁ − score₂ before AUC and ROC. Only equal doubles tie; the tie rule (the smaller original
+  index) is unchanged.
+- Every sum over features adds feature by feature in feature order, so a distance is the same
+  double whatever the shape or memory layout of the arrays — the cosine and Mahalanobis metrics
+  and the unit-length normalizer no longer use numpy's pairwise sums or BLAS; the statistics of
+  `z-score` and `mahalanobis` add the objects in order. The cosine distance and the rank
+  normalizer are no longer clipped; a new object's nominal code that is not a whole number is no
+  longer moved to the nearest code.
+- Percentages, means, standard deviations and percentiles of the comparison, the evaluation
+  designs and the *Classifiers* page are stored in full in CSV and JSON; Markdown, LaTeX and the
+  screen print two decimals. A cell with two numbers (k = 3 / k = 5, α = 0.1 / 0.2) keeps both
+  in full.
+- Excel cells, CSV and JSON carry the full value (the shortest text that reads back as the same
+  double); the Excel number format, `--decimals` and the *Decimals* boxes only shorten what is
+  shown. Tooltips and copied cells give the full value; a spin box of the *Configure* page or of
+  a plug-in form no longer replaces an unchanged value by the four decimals it shows.
+- `csr validate` passes with 13 recorded differences on the Excel experiment: the workbook's
+  rounded scores tie where the exact ones do not, so the resubstitution AUC of the running class
+  means is 17/24 = 0.7083 instead of the workbook's 2/3 (cells listed in the report and in
+  `docs/reproduction.md`).
+- Results rebuilt (ADR-097 lists every change): the study is unchanged; in the comparison and the
+  nine evaluation designs every Chebyshev method changed, because Chebyshev distances of German's
+  whole-number features that are equal on paper no longer tie (k-NN Chebyshev k = 5 on German's
+  Zhuravlyov split 56.78 → 56.63 %; CS-model Chebyshev α = 0.2 on the Chebyshev split 29.07 →
+  77.41 %), and so did R-IPS with the Chebyshev metric inside the folds. SVM, Random Forest and
+  the other metrics of the comparison are unchanged.
+
+### Removed
+
+- The settings `rips.distance_decimals`, `local_context.distance_decimals` and
+  `evaluation.score_decimals`, and their boxes on the *Configure* page. A configuration or a run
+  folder that still has them loads; the keys are ignored with one warning. Every configuration
+  hash changes (`excel-experiment` 83541353…, the default 11aff368…).
+- The `decimals` argument of the metrics (a metric is `(A, B, quantitative, params)`), of
+  `BaseOperator.distances`, `hyperspheres`, `run_rips`, `oriented_scores`, `roc_curve` and
+  `MethodPredictions.roc`, and `round_distances`.
+
 ## [0.11.0] — 2026-11-25 — Every split file a sample, and nine evaluation designs
 
 Every split file of `datasets/splits` is found and checked by its name, the *Classifiers* page

@@ -129,10 +129,11 @@ with a warning; r shrinks accordingly. Config: `local_context.skip_empty_operato
 
 ## ADR-008 — Numerical conventions copied from the workbook
 
-*Accepted, 2026-09-30.*
+*Accepted, 2026-09-30. The rounding of distances and of scores is superseded by ADR-097
+(2026-12-04); the other conventions stand.*
 
-- Distances are rounded to 10 decimals (the quantitative part first, then the sum) so that equal
-  distances tie exactly.
+- *Superseded by ADR-097:* distances are rounded to 10 decimals (the quantitative part first, then the sum) so that
+  equal distances tie exactly. Since ADR-097 no distance is rounded.
 - Neighbours are ordered by (distance, original index): ties go to the smaller original index; the
   object itself is excluded.
 - f = 0.5 belongs to neither q₁ = min{f > 0.5} nor q₂ = max{f < 0.5}; if one side is empty,
@@ -144,7 +145,8 @@ with a warning; r shrinks accordingly. Config: `local_context.skip_empty_operato
   the first candidate instead was not adopted). cr1 is reset in every iteration.
 - ϰ is not clamped to r − 1: when a fold has fewer synthetic features, the agglomerative
   algorithm ends when P is empty.
-- Scores score₁ − score₂ are rounded to 10 decimals before AUC and ROC (e.g. 0.5 − 2/3 vs 0 − 1/6).
+- *Superseded by ADR-097:* scores score₁ − score₂ are rounded to 10 decimals before AUC and ROC (e.g. 0.5 − 2/3 vs
+  0 − 1/6). Since ADR-097 the scores are compared as computed, and these two do not tie.
 - Class 1 is the positive class; a refusal (0) counts as an error in accuracy and is reported
   separately (coverage).
 
@@ -301,14 +303,15 @@ repository.*
 
 ## ADR-020 — Numerical implementation reproduces the workbook bit for bit
 
-*Accepted, 2026-09-30 (M2).*
+*Accepted, 2026-09-30 (M2). The rounding (first two bullets) is superseded by ADR-097
+(2026-12-04).*
 
 - Zhuravlyov distances add the per-feature terms in feature order (the order of the workbook's
-  SUMPRODUCT and of the independent re-implementation used as a test oracle); the quantitative
-  part is rounded, then the sum.
-- Rounding is `numpy.round` (round half to even of x·10^d). It could differ from Excel's
+  SUMPRODUCT and of the independent re-implementation used as a test oracle); *Superseded by ADR-097:* the
+  quantitative part is rounded, then the sum. Since ADR-097 neither is rounded.
+- *Superseded by ADR-097:* rounding is `numpy.round` (round half to even of x·10^d). It could differ from Excel's
   half-away-from-zero only for a value exactly halfway at the 11th decimal; the workbook's data do
-  not reach that case.
+  not reach that case. Since ADR-097 nothing is rounded.
 - Neighbour order: stable `argsort` of every row, i.e. by (distance, original index); the target
   itself is removed from the order.
 - μ and χ₁ come from cumulative sums over the ordered neighbour classes (all k in one pass).
@@ -419,8 +422,8 @@ regularisation. Custom majorizing functions register through the registry.
 - Decisions use the article's codes 1 = K1, 2 = K2, 0 = refusal; the class labels (numbers or
   text) are attached separately and a refusal has no label.
 - p = 0 (one TUPLAM feature) uses Step 1 only.
-- The core keeps score₁ − score₂ unrounded; rounding to `evaluation.score_decimals` belongs to
-  the evaluation (ADR-008).
+- The core keeps score₁ − score₂ unrounded; *Superseded by ADR-097:* rounding to `evaluation.score_decimals`
+  belongs to the evaluation (ADR-008). Since ADR-097 the evaluation does not round them either.
 - Queries are filtered in blocks; the sets B1(aⱼ), B2(aⱼ) of one object at every step are
   recomputed on demand (`MetaResult.steps`).
 
@@ -508,8 +511,8 @@ re-fitted per fold):
   reported separately and is an error in the accuracy (TP + TN)/n. Coverage = answered/n; accuracy
   on the answered objects. Per class: precision = correct/predicted (0 if nothing was predicted),
   recall = correct/actual, F1 = 2PR/(P + R) (0 if P + R = 0); macro = mean of the two classes.
-- **AUC and ROC** (`evaluation.roc`): Mann–Whitney on score₁ − score₂ rounded to
-  `score_decimals` (ties ½); the ROC table lists every score in decreasing order after (+∞, 0, 0)
+- **AUC and ROC** (`evaluation.roc`): Mann–Whitney on score₁ − score₂ (*Superseded by ADR-097:* rounded to
+  `score_decimals`; since ADR-097 as computed) (ties ½); the ROC table lists every score in decreasing order after (+∞, 0, 0)
   with TPR and FPR at score ≥ threshold. With K2 positive the score is negated (the AUC is the
   same). Computed by sorting, O(n log n).
 - **Margins** (`evaluation.margins`): b = (min K1 + max K2)/2, width = min K1 − max K2,
@@ -538,7 +541,8 @@ re-fitted per fold):
   one-class sample would not match). Folds report |K1|, |K2|, the admissible k, r and TUPLAM as
   operator·k (the fold's feature numbers differ from the full fit's).
 - Registry `BASELINES`, evaluated on the same folds: `knn-vote` (every operator × k, k = 3 and 5
-  by default as in the workbook, the fold's scaling, rounding and tie rule; a k larger than the
+  by default as in the workbook, the fold's scaling and tie rule (and rounding, superseded by
+  ADR-097); a k larger than the
   available neighbours refuses; score (χ₁ − χ₂)/k) and the scikit-learn classifiers
   `logistic-regression`, `random-forest`, `svm`, `decision-tree`, `naive-bayes` (optional extra
   `[sklearn]`, also in `[dev]`): quantitative features scaled by the fold's normalizer, nominal
@@ -573,7 +577,9 @@ re-fitted per fold):
   F1 Score*, *ROC Curve & AUC*, *Leave-One-Out* (all ten folds and the six k-NN baselines),
   *Sensitivity (Switches)* (the four settings), *Model Properties*, *Validation* and the
   experiment rows of the workbook's switches sheet. All agree within 3.3e-11 (the Leave-One-Out
-  sheet stores the engine's scores rounded to 10 decimals; everything else within 3.0e-14).
+  sheet stores the engine's scores rounded to 10 decimals; everything else within 3.0e-14). Since
+  ADR-097 the package rounds nothing: distances and scores agree within 5e-11, and the 13 cells
+  where the exact scores break a tie of the rounded ones are recorded differences.
 - Not compared: *Overview*, the input sheets *Dataset*, *Quantitative*, *Nominal*, and the
   tables of the switches sheet and of *Sensitivity (Switches)* that use the data of the
   agglomerative algorithm's check workbook — the golden tests check the latter against the
@@ -701,8 +707,8 @@ validation map keeps the original name, so the experiment workbook validates unc
   per protocol, margins, sensitivity, model properties. `table_specs` knows every table's size
   before it is built.
 - The renderers (`export.text`) only decide how values are written: CSV and JSON keep every digit
-  (`repr`, undefined = empty / `null`); Markdown and LaTeX round (4 decimals by default, like the
-  workbook's `0.0000`) and write "—". LaTeX uses `booktabs` (`longtable` beyond 40 rows) and sets
+  (`repr`, undefined = empty / `null`); Markdown and LaTeX print 4 decimals by default, like the
+  workbook's `0.0000`, and write "—" — a display option only (ADR-097). LaTeX uses `booktabs` (`longtable` beyond 40 rows) and sets
   the article's notation in math mode (a₆ → `$a_{6}$`, ρ_I → `$\rho_{I}$`).
 - Text files are UTF-8 with LF line endings on every platform; SVG figures carry no time stamp
   and use a fixed id salt, the PDF is written in reportlab's invariant mode — the same run gives
@@ -968,15 +974,16 @@ operator; n = their number):
 
 **Conventions.**
 
-- Every metric rounds its result to `distance_decimals` and adds its terms feature by feature in
-  feature order, so equal objects give bit-identical distances and D is symmetric bit for bit
-  (ADR-008). `weighted-zhuravlyov` rounds like the Zhuravlyov metric (the quantitative part, then
-  the sum): with every weight 1 it is that metric bit for bit (tested).
+- Every metric adds its terms feature by feature in feature order, so equal objects give
+  bit-identical distances and D is symmetric bit for bit; *Superseded by ADR-097:* it rounds its result to
+  `distance_decimals` (ADR-008) — since ADR-097 it does not. `weighted-zhuravlyov` adds like the
+  Zhuravlyov metric (the two sums, then their sum): with every weight 1 it is that metric bit for
+  bit (tested).
 - `rangeⱼ` is the training range of the normalized values. A feature without spread on the
   training sample contributes 0 (as min–max maps it to 0); a new value outside the training range
   is not clipped, so its term may exceed 1 (ADR-009).
-- With min–max normalization `gower` is the Zhuravlyov metric divided by n: up to the rounding of
-  the distances the neighbours, and therefore Ψ(r), are those of ρ. It is offered for the name
+- With min–max normalization `gower` is the Zhuravlyov metric divided by n: up to the last bits of
+  the arithmetic the neighbours, and therefore Ψ(r), are those of ρ. It is offered for the name
   the literature uses.
 - `mahalanobis`: sample covariance (divisor m − 1) of the normalized training values; when it is
   singular — a feature without spread, collinear features, fewer objects than features — the
@@ -1220,7 +1227,8 @@ Conventions where the article is silent (flagged ⚠ in the code and the outputs
   sample (default, `rips.training: remaining`). The switch `rips.training: moved` (⚠) takes D as the
   training sample instead;
 - the quantitative features are normalized with constants estimated on E₁, so that T cannot shape
-  the selection; distances are rounded like those of the local contexts.
+  the selection; distances are computed like those of the local contexts (*Superseded by ADR-097:* rounded like
+  them; since ADR-097 neither is rounded).
 
 Reproduced (pinned in `tests/test_rips.py`; Zhuravlyov metric on all features, min–max
 normalization):
@@ -1472,8 +1480,9 @@ blocked objects keep covering, but differ in single objects. The gap is reported
     file: the quantitative ones min–max fitted on the training sample, the nominal ones one-hot
     encoded with the training sample's categories (an unseen category encodes as all zeros).
   - k-NN majority vote with k = 3 and k = 5 on the 7 quantitative features, min–max fitted on the
-    training sample, with the Euclidean, Chebyshev and Canberra metrics. Distances are rounded to
-    10 decimals, and ties go to the smaller training index. An extra row, not printed in the
+    training sample, with the Euclidean, Chebyshev and Canberra metrics. *Superseded by ADR-097:* distances are
+    rounded to 10 decimals — since ADR-097 they are not — and ties go to the smaller training
+    index. An extra row, not printed in the
     tables, uses the Zhuravlyov metric on all 20 features of the 336 split.
   - Reported per split and method: accuracy on the test sample (the tables' cells), balanced
     accuracy (the mean recall of the two classes), the majority-class rate of the test sample,
@@ -1521,7 +1530,9 @@ blocked objects keep covering, but differ in single objects. The gap is reported
   ADR-070). No setting reaches the majority-class rate of a test sample. Each model assigns most
   test objects to one class, and which one depends on the metric and α. Test accuracies therefore
   range from 21.33 % to 78.36 %, while the balanced accuracy stays between 48 % and 57 %, near
-  chance; SVM reaches 70.63 % on the 336 split.
+  chance; SVM reaches 70.63 % on the 336 split. *Since ADR-097 (distances not rounded) the
+  Chebyshev models changed: test accuracies 21.33 % to 77.41 %, balanced accuracy 47.56 % to
+  56.36 %; the other numbers are unchanged.*
 
 ## ADR-081 — The Windows build carries scikit-learn and the article's split files (author)
 
@@ -2021,6 +2032,130 @@ blocked objects keep covering, but differ in single objects. The gap is reported
   compares their files byte for byte. The random control's new run (300 rounds) takes longer than
   CI should wait: that check is marked slow and runs only when `CSR_SLOW_DESIGNS` is set; it was
   run locally before the merge.
+
+## ADR-097 — Exact values: no rounding in computations (author)
+
+*Accepted, 2026-12-04. Supersedes the rounding of ADR-008 and ADR-020 and every rounding that
+followed from them (ADR-027, ADR-031, ADR-032, ADR-051, ADR-061, ADR-079).*
+
+**Author.** Every computed value is the IEEE-754 double the arithmetic gives. No value is rounded,
+truncated, clipped to a precision or snapped to a grid in `core/`, `evaluation/`, `comparison/`,
+`services/` or `data/`; comparisons use the values themselves (==, <, >), with no tolerance; sums
+over features run left to right in feature order; the tie rule stays (truly equal values → the
+smaller original index). Rounding is allowed only to show a number to a person, and a shown number
+never feeds a computation. The decisions below were taken without asking, as the brief asked.
+
+**What was removed** (every site the search for `round`, `decimals`, `around`, `isclose`,
+`allclose`, `clip`, `quantize`, `floor`, `ceil`, `trunc` and format specs found; computation or
+display):
+
+| Site | What it did | Kind | Now |
+|---|---|---|---|
+| `core.local_context.metrics`: `round_distances`, the `decimals` argument of all 12 metrics | distances to 10 decimals; the Zhuravlyov metric (and the weighted one) rounded the quantitative part, then the total | computation | removed; a metric is `(A, B, quantitative, params)` |
+| `core.local_context.operators.BaseOperator.distances(decimals=)` | passed the rounding on | computation | `distances(A, B)` |
+| `core.rips.hyperspheres` / `run_rips(decimals=)` | 1/r(S) to 10 decimals | computation | 1/r as computed (the queue was, and is, ordered by r) |
+| `core.rips.selection`, `core.synthetic_features.psi` (`PsiOperator.decimals`), `evaluation.baselines`, `comparison.methods` | passed `distance_decimals` on | computation | removed |
+| `core.synthetic_features.psi._codes` | `np.rint` of a new object's nominal codes | computation (snapping to the integer grid) | a code that is not a whole number becomes −1, which matches no gradation |
+| `core.local_context.metrics.cosine` | `np.clip(1 − similarity, 0, 2)` and numpy's pairwise sums of squares | computation | 1 − similarity as computed; squares added feature by feature |
+| `core.local_context.metrics.mahalanobis` | `A @ W` (BLAS) and numpy's mean and covariance | computation (order of the sums) | x′·W, the mean and the products added in feature / object order |
+| `core.local_context.normalizers.RankScaling` | `np.clip` of `np.interp` to the neighbouring levels | computation (a one-ulp correction) | x′ = (R₀ + t·(R₁ − R₀)) / (m − 1) on the mid-ranks R (exact half-integers), t = (x − k₀)/(k₁ − k₀): monotone and exact at the training values by construction, with no bound (the as-written l₀ + t·(l₁ − l₀) oversteps l₁ by one ulp, which a property test found) |
+| `core.local_context.normalizers`: `z-score`, `unit-length` | numpy's pairwise sums | computation (order of the sums) | sums object by object, feature by feature (`core.arrays.ordered_sum`) |
+| `core.local_context.normalizers.decimal_power` | `np.floor(np.log10(·))` as a first guess of j | computation | j is found by the exact comparisons alone |
+| `evaluation.roc` (`oriented_scores`, `roc_curve`), `MethodPredictions.roc(decimals=)` | scores to `evaluation.score_decimals` before AUC and ROC | computation | removed |
+| `services.runner` (AUC), `services.sensitivity` | passed `score_decimals` on | computation | removed |
+| `services.runner._differences` | `abs(stored − repeated) > 1e-12` | comparison with a tolerance | `stored != repeated` (JSON keeps every digit) |
+| `comparison.settings.percent`, `services.classifier_parts.percent` | `round(100·share, 2)` | computation (stored in CSV and JSON) | 100·share in full |
+| `comparison.tables` (k-NN by metric, CS-model) | the two percentages of a cell as text with two decimals | display that was the stored value | a `Joined` cell: CSV and JSON keep both numbers in full, Markdown, LaTeX and the screen print two decimals |
+| `services.designs`: `Statistic.of`, `percentile_rank` | mean, SD, min, max and percentile to 2 decimals (numpy's pairwise mean) | computation | in full; the sums add the rounds in round order |
+| `services.design_outputs`: `_mean`, majority rates, the rounds table | to 1 or 2 decimals; Python's `sum` | computation | in full, added in order |
+| `scripts/run_experiments.py` (the study) | percentages to 2 decimals in its CSV and JSON | stored values | in full |
+| `services.validation` (`evaluation_map`, `model_map`, `subject.score_decimals`) | rounded the package's scores before comparing them with the workbook | computation | the scores as computed |
+| `export.excel` (ROC, folds, meta sheets), `export.tables` (resubstitution, predictions) | scores written rounded to 10 decimals | export of a value | the full value; the cell format shows four decimals |
+| `config.models`: `rips.distance_decimals`, `local_context.distance_decimals`, `evaluation.score_decimals` | the settings | configuration | removed; still read, ignored with one warning |
+| `gui.pages.configure`: *Distance decimals*, *Score decimals*; `_real` with `SAME = 1e-9`; `gui.forms` real fields | the settings; a spin box's four decimals could replace a configured value | interface | removed; an unchanged value keeps every digit |
+| notes of the Excel mirror, the tables, the report, the comparison and the designs | "rounded to 10 decimals" | display | "not rounded" |
+
+**What stays, and why it is not rounding.** Timings in seconds (`round(…, 3)`, not results); the
+number of hold-out objects of a class (`round(test_size · |class|)`) and of a size-curve case
+(rounded half up): counts of objects are whole numbers by nature; the numerical rank of the
+Mahalanobis covariance (an eigenvalue ≤ λ_max·n·ε is a null direction of S⁺, as
+`numpy.linalg.matrix_rank` decides) — it decides which directions exist and rounds no value.
+Rounding for people: the `decimals` of Markdown, LaTeX and the report (`--decimals`, default 4),
+the *Decimals* of the result tables on screen, the Excel number formats, figure ticks and labels;
+tooltips and copied cells give the full values. `tests/test_exact_values.py` reads the source and
+fails on any other rounding call or tolerance in a computation.
+
+**Sums in feature order.** Every sum over features is a loop over the columns in feature order
+(or `core.arrays.ordered_sum`), never numpy's pairwise `sum`, `@` or `einsum`, nor Python's
+built-in `sum` of floats, which compensates the rounding since Python 3.12 (the CI runs 3.11 to
+3.13, and the two would differ in the last bit); so a distance is
+the same double whether the features come as a copy, a slice of a wider array, in Fortran order,
+in one block of rows or row by row (tested for every metric, the operators, the normalizers and a
+new object alone or among others). The Zhuravlyov metric keeps the formula's two sums: Σ_I in
+feature order, then Σ_J, then their sum — so ρ = ρ_I + ρ_J holds bit for bit. The statistics of
+`z-score` and `mahalanobis` add the training objects in object order, so a feature's statistics do
+not depend on the features beside it.
+
+**Old files.** A configuration or a run folder of an earlier version that still carries
+`distance_decimals` or `score_decimals` loads: the keys are dropped with one warning that names
+them; a section validated on its own does the same. The run hash covers the configuration without
+them, so every configuration has a new hash (`excel-experiment` 36a214d4… → 83541353…, the
+default babf263b… → 11aff368…).
+
+**What changed in the numbers** (every number from a run on 2026-12-04, scikit-learn 1.9.1,
+numpy 2.5.3; old → new):
+
+- *Distances* move by at most 5e-11 (the rounding they lost). On Heart-Disease (10, 13, 2) and
+  (270, 13, 2) no neighbour order, synthetic feature, ω, η, TUPLAM, additional feature, score or
+  decision changes; leave-one-out on Heart-Disease (270, 13, 2) gives the same accuracies and AUCs
+  for the `excel-experiment` preset (7.0 %, 0.141), the large-data configuration and the default
+  (80.7 %, 0.867) and the k-NN vote (best 81.1 %, 0.877).
+- *Scores*: on the Excel experiment the resubstitution score of S₃, 0 − 1/6 =
+  −0.16666666666666666, lies one unit in the last place below 0.5 − 2/3 = −0.16666666666666663 of
+  S₂, S₆, S₇ … S₁₀. Rounded they tied; now S₂ and S₆ (K1) win against S₃ (K2): pairs won 2.5 → 3,
+  the resubstitution AUC of the two settings with running class means 2/3 = 0.6667 → 17/24 =
+  0.7083, the FPR at the six thresholds 0.5 − 2/3 1 → 5/6. These 13 cells of the workbook
+  (*ROC Curve & AUC* D6, D10, D15, C22:C27; *Template Deviations* G53, G54; *Sensitivity
+  (Switches)* H9, H10) are the only difference beyond 1e-9 and are recorded
+  (`services.validation.experiment.RECORDED`): `csr validate` lists them and passes, and a recorded
+  cell passes only with both recorded values. `tests/golden/golden_values.json`: `auc_r` of the two
+  running-means variants 0.6666666666666666 → 0.7083333333333334, computed again by the
+  independent re-implementation (now unrounded as well); every other golden value is unchanged.
+  The leave-one-out AUCs (0.271, 0.104, 0.250, 0.083) do not change.
+- *The study* (`experiments/results`): no value changed; its percentages are now stored in full
+  (247 cells gained digits).
+- *The comparison* (`experiments/comparison`): German's quantitative features are whole numbers,
+  so many Chebyshev distances are equal on paper; after the min–max scaling they now differ in the
+  last bit and no longer tie. Every change is in a Chebyshev method — test accuracy, %:
+
+  | Method | German · 336 | German · 341 | German · 367 |
+  |---|---|---|---|
+  | k-NN Chebyshev, k = 3 | 54.37 (same) | 58.88 → 59.03 | 59.08 → 59.72 |
+  | k-NN Chebyshev, k = 5 | 56.78 → 56.63 | 59.64 → 59.48 | 60.19 → 62.24 |
+  | CS-model Chebyshev, α = 0.1 | 30.87 → 31.02 | 39.15 → 32.02 (0 → 9 refusals) | 78.36 → 68.72 (0 → 12 refusals) |
+  | CS-model Chebyshev, α = 0.2 | 30.87 → 31.02 | 35.51 → 33.84 | 29.07 → 77.41 (0 → 1 refusal) |
+
+  with their balanced and training accuracies (71 cells of `results.csv`; the k-NN training
+  accuracy on 336, k = 3: 54.17 → 54.46). SVM, Random Forest and the Euclidean, Canberra and
+  Zhuravlyov methods are unchanged. No method reaches the majority-class rate; the CS-models'
+  balanced accuracy is now 47.56–56.36 % (was 48–57 %).
+- *The nine designs* (`experiments/designs`): the same Chebyshev methods change in every design;
+  selection inside folds on the Chebyshev split runs R-IPS with the Chebyshev metric, whose
+  training samples change (448–489 instead of 453–492 objects; on all 1000 objects it chooses 518
+  instead of 523, 222 instead of 226 of them in the file's training sample), so every method
+  changes there
+  (SVM 70.30 → 69.60 %, Random Forest 68.10 → 67.10 %, k-NN Euclidean k = 5 61.80 → 61.30 %,
+  CS-model Euclidean α = 0.1 58.10 → 66.00 %); a few rounds of the random control (k-NN Euclidean
+  k = 5 on 336, mean 62.51 → 62.50 %) and of the training-size curve (CS-model Canberra) change by
+  ties of the Euclidean and Canberra distances. Fitted on the 341 split's test sample (reversed and
+  test self-check), the Chebyshev CS-model now picks two synthetic features that are constant on
+  the sample (ω = 1, ADR-030) and refuses every object (49.27 % → 0 %, 20.18 % → 0 %). The random
+  control's percentiles of SVM and Random Forest are unchanged.
+
+So the price of exact values is that ties which only rounding created are gone: on whole-number
+data a metric without sums (Chebyshev) is the most exposed, and its results now depend on the last
+bit of the min–max scaling. Rounding is not put back (the author's rule); the numbers above are the
+record.
 
 ## Open questions for the author
 

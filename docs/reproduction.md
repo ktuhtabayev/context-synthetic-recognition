@@ -8,9 +8,12 @@ how to obtain each result yourself, and how to repeat any run that was saved. Th
 experiment on the larger datasets is described in [Computational experiment](experiments.md).
 
 "Reproduced" means: equal to the workbook's cached cell values within an absolute tolerance of
-1e-9 for numbers, and exactly for text, classes and sets. Distances are rounded to 10 decimals and
-ties go to the smaller original index, as in the workbook (ADR-008), so the result does not depend
-on the machine.
+1e-9 for numbers, and exactly for text, classes and sets. The software rounds no value: distances
+and scores are the doubles the arithmetic gives, added feature by feature in feature order, and
+only equal doubles tie, the smaller original index first (ADR-097). The workbook rounds its
+distances and scores to 10 decimals; on its data this breaks one tie of the scores, and the 13
+cells it changes — the resubstitution AUC and its ROC points — are recorded differences that
+`csr validate` lists (see below).
 
 !!! warning "The Excel experiment deviates from the article in two places"
     It measures θ and γ from running partial class means instead of the final class means M₁ and
@@ -55,21 +58,47 @@ compares every computed sheet:
   ⚠ deviates from the article (ADR-003): in Step 4 the majorizing function is applied twice instead of once
   tolerance 1e-09: 11622 cells in 579 checks
   Parameters                         10 cells  max |Δ| 0.0e+00  ✓
-  …
+  Template Deviations                28 cells  max |Δ| 0.0e+00  ✓  (2 recorded differences, ADR-097)
+      ✓ B53:H56   effect of the switches on this experiment
+          ≠ G53: workbook 0.666666666667 → package 0.708333333333
+          ≠ G54: workbook 0.666666666667 → package 0.708333333333
   Normalized Dataset                179 cells  max |Δ| 5.0e-16  ✓
+  Zhuravlev Distances               300 cells  max |Δ| 4.9e-11  ✓
   …
-  Meta-algorithm (All Objects)     1190 cells  max |Δ| 3.3e-16  ✓
+  Meta-algorithm (All Objects)     1190 cells  max |Δ| 3.3e-11  ✓
+  …
+  ROC Curve & AUC                   128 cells  max |Δ| 3.3e-11  ✓  (9 recorded differences, ADR-097)
   …
   Leave-One-Out                     170 cells  max |Δ| 3.3e-11  ✓
-  Sensitivity (Switches)             32 cells  max |Δ| 0.0e+00  ✓
+  Sensitivity (Switches)             32 cells  max |Δ| 0.0e+00  ✓  (2 recorded differences, ADR-097)
+  …
   Model Properties                  182 cells  max |Δ| 0.0e+00  ✓
   Validation                        166 cells  max |Δ| 3.9e-16  ✓
+  ≠ 13 recorded differences: the scores are not rounded (ADR-097): 0 − 1/6 of S₃ lies one unit in the last place below 0.5 − 2/3 of S₂, S₆, S₇ … S₁₀, so S₂ and S₆ beat S₃ instead of tying with it
 validation passed
 ```
 
 All 29 computed sheets pass — the steps of the method, the evaluation, the switch sensitivity, the
 model properties and the workbook's own *Validation* sheet. `--details` lists every one of the 579
 checks; the exit code is 1 if any cell differs.
+
+The workbook rounds its distances and its scores score₁ − score₂ to 10 decimals; the software
+rounds nothing (ADR-097). The distances differ by at most 5e-11, within the tolerance, and change
+no neighbour order. The scores break one tie: S₃'s score 0 − 1/6 = −0.16666666666666666 is one
+unit in the last place below 0.5 − 2/3 = −0.16666666666666663, the score of S₂, S₆ and S₇ … S₁₀.
+Rounded, they tie; as computed, S₂ and S₆ (K1) rank above S₃ (K2). That changes 13 cells, which
+`csr validate` lists as recorded differences instead of failures:
+
+| Sheet | Cells | Workbook | Software |
+|---|---|---|---|
+| *ROC Curve & AUC*, resubstitution | D6, D10 — pairs won by S₂ and S₆ | 2.5 | 3 |
+| | D15 — AUC | 0.666666666667 | 0.708333333333 (17/24) |
+| | C22 … C27 — FPR at the six thresholds 0.5 − 2/3 | 1 | 0.833333333333 (5/6) |
+| *Template Deviations* | G53, G54 — resubstitution AUC, running class means | 0.666666666667 | 0.708333333333 |
+| *Sensitivity (Switches)* | H9, H10 — the same | 0.666666666667 | 0.708333333333 |
+
+A recorded cell passes only if the workbook holds the recorded value and the software computes
+exactly its own; any other difference still fails.
 
 The two check workbooks are compared the same way:
 
@@ -145,7 +174,7 @@ The second object ends with |B1|/|K1| = 0.5 and |B2|/|K2| = 4/6, class K2.
 | Admissible k | 3, 5 (k_max = 2·4 − 3 = 5); r = 6 |
 | TUPLAM | {a₆, a₃, a₁, a₂, a₄}, p = 4 |
 | crit per iteration | 0.428155786666, 0.305276758463, 0.27336281327, 0.271025654647 |
-| Resubstitution | 7 of 10 (70 %), no refusal, AUC 0.667 |
+| Resubstitution | 7 of 10 (70 %), no refusal, AUC 0.708 (the workbook, which rounds the scores: 0.667) |
 | Leave-one-out, pipeline re-fitted per fold | 2 of 10 (20 %), 4 refusals, AUC 0.271 |
 | Best k-NN vote baseline (ρ_I, k = 3) | 70 % in both protocols, AUC 0.646 |
 | Margin widths of d₁ … d₄ with the majorizing function | 0.1482, 0.6496, 1.1201, 1.5743 (−0.4 without it) |
@@ -155,8 +184,8 @@ The four settings of the two switches of the agglomerative algorithm (sheet *Sen
 
 | Class means | Majorizing passes | TUPLAM | Resubstitution | Leave-one-out | AUC (resub. / LOO) |
 |---|---|---|---|---|---|
-| ⚠ running (Excel experiment) | ⚠ 2 (Excel experiment) | {a₆, a₃, a₁, a₂, a₄} | 70 % | 20 % | 0.667 / 0.271 |
-| ⚠ running | 1 | {a₆, a₃, a₁, a₂, a₄} | 70 % | 10 % | 0.667 / 0.104 |
+| ⚠ running (Excel experiment) | ⚠ 2 (Excel experiment) | {a₆, a₃, a₁, a₂, a₄} | 70 % | 20 % | 0.708 / 0.271 |
+| ⚠ running | 1 | {a₆, a₃, a₁, a₂, a₄} | 70 % | 10 % | 0.708 / 0.104 |
 | final | ⚠ 2 | {a₆, a₁, a₂, a₄, a₅} | 50 % | 10 % | 0.583 / 0.250 |
 | final (article) | 1 (article) | {a₆, a₁, a₂, a₄, a₅} | 50 % | 0 % | 0.583 / 0.083 |
 
@@ -229,7 +258,7 @@ another machine, copy its folder; to repeat it with another version of the packa
 versions recorded in the manifest.
 
 The run id ends with the first eight characters of the configuration hash
-(`20261122_040221_36a214d4` — `36a214d4…` is the `excel-experiment` preset, `babf263b…` the
+(`20261204_040221_83541353` — `83541353…` is the `excel-experiment` preset, `11aff368…` the
 default), so runs of the same configuration are recognised at a glance; *Compare* in the desktop
 application puts saved runs side by side.
 
@@ -273,6 +302,11 @@ exported workbook of a run, and an independent re-implementation used as a test 
   parameters. A configuration passed with `--config` that changes the method — another normalizer
   or metric, `synthetic_features.skip_constant`, the default (article) configuration — gives other
   numbers by design.
+- **A tie of the workbook's rounding.** The workbook rounds distances and scores to 10 decimals,
+  the software does not (ADR-097): two values equal after rounding but not as doubles no longer
+  tie. On the experiment workbook this happens once, in the 13 recorded cells above; a new
+  difference of this kind is recorded in `services.validation.experiment.RECORDED` with the value
+  of the workbook and the value a run of the software gives — rounding is never put back.
 - **A changed workbook.** The comparison reads the *cached* values of the cells. A workbook that
   was edited and saved without recalculation, or recalculated by a program that rounds
   differently, no longer holds the values of the specification.

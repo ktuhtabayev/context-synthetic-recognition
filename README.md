@@ -82,8 +82,10 @@ More commands:
 
 `csr validate` reads the data, the parameters and the switch settings from the workbook, runs the
 pipeline with the `excel-experiment` preset and compares every computed sheet: 11,622 cells in
-579 checks. The two check workbooks — additional features and meta-algorithm — are compared the
-same way ([Reproducing the Excel experiment](docs/reproduction.md)).
+579 checks. The software rounds no computed value (ADR-097); the workbook rounds its scores, so
+13 cells of its resubstitution AUC differ as recorded and listed. The two check workbooks —
+additional features and meta-algorithm — are compared the same way
+([Reproducing the Excel experiment](docs/reproduction.md)).
 
 `csr run` evaluates the model and writes a run folder: resubstitution (Definition 2) and
 leave-one-out with the whole pipeline re-fitted per fold by default; the protocols `rips`

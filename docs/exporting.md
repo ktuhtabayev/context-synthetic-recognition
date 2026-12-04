@@ -16,8 +16,8 @@ format reads the same run, so they cannot disagree.
 .\.venv\Scripts\csr.exe run heart-disease-10 --export all          # run, save, export every format
 .\.venv\Scripts\csr.exe run heart-disease-10 -e excel -e csv,json  # only some formats
 .\.venv\Scripts\csr.exe export                                     # the latest run in runs\
-.\.venv\Scripts\csr.exe export 20261122_040213_babf263b -f html,pdf
-.\.venv\Scripts\csr.exe export runs\20261122_040213_babf263b --out article\tables -f latex --decimals 3
+.\.venv\Scripts\csr.exe export 20261204_040213_11aff368 -f html,pdf
+.\.venv\Scripts\csr.exe export runs\20261204_040213_11aff368 --out article\tables -f latex --decimals 3
 .\.venv\Scripts\csr.exe export --object 4                          # demonstrate S₄ left out of its context
 .\.venv\Scripts\csr.exe export --values "58 1 3 125 250 0 2 150 0 1 2 1 7"   # … or a new object
 ```
@@ -35,7 +35,7 @@ results differ from the stored ones (another package version), the command says 
 | `--object N` | the training object to demonstrate the meta-algorithm on, left out of its own context (default 1) |
 | `--values "…"` | a new object (n values) for the same sheets and tables |
 | `--sensitivity` / `--no-sensitivity` | evaluate / leave out the four switch settings (default: as stored with the run, otherwise only for at most 60 objects) |
-| `--decimals` | decimals in Markdown, LaTeX and the report (default 4) |
+| `--decimals` | decimals shown in Markdown, LaTeX and the report (default 4) — display only |
 | `--dpi` | resolution of the PNG figures (default 200) |
 | `--theme` | `light` (default; print) or `dark` |
 
@@ -46,7 +46,7 @@ results differ from the stored ones (another package version), the command says 
 | `excel` (`xlsx`, `workbook`) | `workbook.xlsx` | the run in the layout of the Excel experiment |
 | `csv` (`tables`) | `tables/<key>.csv`, `tables/index.csv` | every table at full precision |
 | `json` (`trace`) | `trace.json` | the same tables in one file, with the configuration and the hashes |
-| `markdown` (`md`) | `markdown/<key>.md`, `markdown/tables.md` | tables that fit a page, rounded |
+| `markdown` (`md`) | `markdown/<key>.md`, `markdown/tables.md` | tables that fit a page, printed with `--decimals` |
 | `latex` (`tex`) | `latex/<key>.tex`, `latex/all-tables.tex` | the same as `booktabs` tables |
 | `figures` (`plots`) | `figures/<key>.png`, `.svg` | the figures |
 | `html` (`report`) | `report.html` | the run report, one self-contained file |
@@ -116,8 +116,10 @@ The tables follow the pipeline. `tables/index.csv` lists them with their titles 
 `normalized`, `psi` and `meta-dataset` are the datasets the model derives (the normalized data,
 Ψ(r) and Y); they are written here, in the run folder, not to `datasets/`.
 
-CSV and JSON keep every digit; an undefined value is an empty cell (`null` in JSON). Markdown and
-LaTeX round and write "—". The LaTeX tables need `booktabs`, `longtable`, `amsmath` and `amssymb`;
+No value is rounded (ADR-097). CSV and JSON keep every digit — the shortest text that reads back
+as the same double — and so does every number cell of the Excel workbook, whose number format only
+shortens what is shown; an undefined value is an empty cell (`null` in JSON). Markdown, LaTeX and
+the report print a number with `--decimals` decimals and write "—". The LaTeX tables need `booktabs`, `longtable`, `amsmath` and `amssymb`;
 the notation is set in math mode (a₆ → `$a_{6}$`, ρ_I → `$\rho_{I}$`), each table has the label
 `tab:<key>`, and `all-tables.tex` previews them all:
 
