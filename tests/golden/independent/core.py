@@ -1,7 +1,6 @@
 """Data, metric, neighbours and synthetic-feature layer (formulas (1)–(6) of the article)."""
 import openpyxl
 
-ROUND = 10
 K_MIN = 3
 
 def load_dataset(path, sheet='Dataset'):
@@ -22,10 +21,18 @@ def scale_params(Xtr, types):
 def unify(x, types, lo, hi):
     return [((x[j] - lo[j]) / (hi[j] - lo[j]) if hi[j] > lo[j] else 0.0) if types[j] == 1 else x[j] for j in range(len(types))]
 
+def ordered(terms):
+    """Σ left to right — not sum(), which compensates the rounding of floats since Python 3.12."""
+    total = 0.0
+    for term in terms:
+        total += term
+    return total
+
 def rho(zx, zy, x, y_, types, op='Z'):
-    q = round(sum(abs(zx[j] - zy[j]) for j in range(len(types)) if types[j] == 1), ROUND) if op in ('Z', 'I') else 0.0
+    # the two sums of the formula, each left to right in feature order; nothing is rounded (ADR-097)
+    q = ordered(abs(zx[j] - zy[j]) for j in range(len(types)) if types[j] == 1) if op in ('Z', 'I') else 0.0
     nm = sum(1 for j in range(len(types)) if types[j] == 0 and x[j] != y_[j]) if op in ('Z', 'J') else 0
-    return round(q + nm, ROUND)
+    return q + nm
 
 def neighbours(dists, exclude=None):
     """indices sorted by (distance, original index); `exclude` = own index (not its own neighbour)."""

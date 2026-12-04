@@ -306,7 +306,7 @@ def _accuracy(result, split: str, method: str) -> tuple[float, float]:
     (case,) = found.cases
     (value,) = case.accuracies(method)
     (balanced,) = case.balanced(method)
-    return round(value, 2), round(balanced, 2)
+    return value, balanced  # in full, as the comparison stores them (ADR-097)
 
 
 def test_the_design_as_given_is_todays_evaluation(german: tuple[DesignSplit, ...]) -> None:

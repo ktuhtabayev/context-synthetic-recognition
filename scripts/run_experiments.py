@@ -167,12 +167,15 @@ def counts(dataset: Dataset, indices: np.ndarray) -> tuple[int, int, int]:
 
 
 def scores(truth: np.ndarray, decisions: np.ndarray) -> dict[str, Any]:
-    """Accuracy (refusals as errors), accuracy on the answered objects, refusals, in %."""
+    """Accuracy (refusals as errors), accuracy on the answered objects, refusals, in %.
+
+    The percentages are kept in full, never rounded (ADR-097).
+    """
     metrics = classification_metrics(truth, decisions, 1)
     answered = metrics.accuracy_answered
     return {
-        "accuracy": round(100 * metrics.accuracy, 2),
-        "accuracy_answered": None if answered is None else round(100 * answered, 2),
+        "accuracy": 100 * metrics.accuracy,
+        "accuracy_answered": None if answered is None else 100 * answered,
         "refusals": metrics.refusals,
         "n": metrics.n,
     }
@@ -206,10 +209,7 @@ def knn(dataset: Dataset, train: np.ndarray, test: np.ndarray, metric: str) -> d
     data = BaselineInput(dataset.subset(train), dataset.X[test], None, config)
     outputs = knn_vote(data, KnnVoteParams(ks=KNN_KS))
     truth = dataset.class_index[test] + 1
-    return {
-        o.method: round(100 * classification_metrics(truth, o.decisions, 1).accuracy, 2)
-        for o in outputs
-    }
+    return {o.method: 100 * classification_metrics(truth, o.decisions, 1).accuracy for o in outputs}
 
 
 def write_result(results: Path, name: str, header: list[str], rows: list[list[Any]]) -> Path:

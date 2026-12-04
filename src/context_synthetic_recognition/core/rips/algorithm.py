@@ -160,7 +160,6 @@ def run_rips(
     *,
     test_sample: npt.ArrayLike | None = None,
     settings: RIPSSettings | None = None,
-    decimals: int = 10,
 ) -> RIPSResult:
     """R-IPS, Steps 1–6, on a distance matrix of E₀.
 
@@ -169,7 +168,6 @@ def run_rips(
         class_index: 0-based class of every object.
         test_sample: T, 0-based indices of E₀ (``None``: empty).
         settings: The switches; the article's text by default.
-        decimals: Rounding of 1/r.
 
     Raises:
         ModelUndefinedError: E₁ lacks a class.
@@ -186,7 +184,7 @@ def run_rips(
         raise ValueError(f"test indices must lie in 0 … {m - 1}")
     in_e1 = np.ones(m, dtype=bool)
     in_e1[T] = False
-    spheres = hyperspheres(D, y, np.flatnonzero(in_e1), decimals=decimals)
+    spheres = hyperspheres(D, y, np.flatnonzero(in_e1))
     r = np.where(in_e1, spheres.radius, 0.0)
     g = spheres.sphere_count.copy()
     queue = spheres.queue

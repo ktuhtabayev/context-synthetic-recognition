@@ -4,7 +4,8 @@
 then the evaluation and the checks), each with its size, so that large tables can be left out
 before they are built; :func:`run_tables` builds them. A :class:`Table` holds a title, column
 names and rows of plain values (``None`` = undefined, the workbook's "—"); the renderers of
-:mod:`.text` decide how numbers are written.
+:mod:`.text` decide how numbers are written. A value is never rounded here: only the printed forms
+(Markdown, LaTeX, the report, the screen) shorten it (ADR-097).
 
 Names follow the article and the workbook: objects S₁ …, features x₁ …, synthetic features a₁ …,
 additional features d₁ … (1-based, ADR-017).
@@ -39,8 +40,27 @@ from context_synthetic_recognition.export.wording import (
 )
 from context_synthetic_recognition.notation import additional_name, subscript, synthetic_name
 
-Cell = str | int | float | None
-"""A table value: text, a number, or ``None`` for an undefined value (the workbook's "—")."""
+
+@dataclass(frozen=True)
+class Joined:
+    """Several numbers in one cell, printed as ``74.85 / 75.15`` (ADR-097).
+
+    Each number is kept in full: CSV, JSON and a copied cell carry every digit, the printed
+    forms show the chosen number of decimals.
+    """
+
+    values: tuple[float | None, ...]
+    """The numbers, left to right (``None``: undefined, printed as "—")."""
+    separator: str = " / "
+
+    def __str__(self) -> str:
+        """Every number in full (the shortest text that reads back as the same double)."""
+        return self.separator.join("—" if v is None else repr(v) for v in self.values)
+
+
+Cell = str | int | float | Joined | None
+"""A table value: text, a number, numbers joined in one cell, or ``None`` for an undefined value
+(the workbook's "—")."""
 
 DEFAULT_MAX_CELLS = 2_000_000
 """Tables with more cells are left out (and reported) unless the limit is raised."""
@@ -291,8 +311,8 @@ def _distances(view: RunView, operator: LocalContext) -> Table:
         (f"{operator.label}", *ids),
         rows,
         GROUP_DISTANCES,
-        f"Metric {operator.metric} on {operator.features.size} feature(s); rounded so that equal "
-        "distances tie exactly.",
+        f"Metric {operator.metric} on {operator.features.size} feature(s); not rounded, only equal "
+        "distances tie.",
     )
 
 
@@ -759,7 +779,6 @@ def _description(view: RunView) -> Table:
 
 def _resubstitution(view: RunView) -> Table:
     meta, trace = view.training.meta, view.trace
-    decimals = view.config.evaluation.score_decimals
     classes, labels = trace.classes, view.labels
     rows = []
     for t in range(trace.m):
@@ -773,7 +792,7 @@ def _resubstitution(view: RunView) -> Table:
                 int(meta.b2_sizes[t, -1]),
                 number(meta.scores1[t]),
                 number(meta.scores2[t]),
-                number(round(float(meta.scores[t]), decimals)),
+                number(meta.scores[t]),
                 predicted,
                 labels[t],
                 int(decision != REFUSAL and predicted == labels[t]),
@@ -947,7 +966,7 @@ def _metrics(view: RunView) -> Table:
         tuple(rows),
         GROUP_EVALUATION,
         f"Positive class = {positive}; a refusal (0) counts as an error in the accuracy. AUC = "
-        "Mann–Whitney statistic of score₁ − score₂ (rounded scores, ties ½).",
+        "Mann–Whitney statistic of score₁ − score₂ (the scores as computed, ties ½).",
         labels=2,
     )
 
@@ -1038,7 +1057,7 @@ def _confusion(view: RunView, protocol: ProtocolResult) -> Table:
 
 
 def _roc(view: RunView, protocol: ProtocolResult) -> Table:
-    curve = protocol.predictions.roc(view.result.positive, view.config.evaluation.score_decimals)
+    curve = protocol.predictions.roc(view.result.positive)
     rows = tuple(
         (number(curve.thresholds[i]), number(curve.tpr[i]), number(curve.fpr[i]))
         for i in range(curve.thresholds.size)
@@ -1057,7 +1076,6 @@ def _roc(view: RunView, protocol: ProtocolResult) -> Table:
 def _predictions(view: RunView, protocol: ProtocolResult) -> Table:
     trace = view.trace
     classes, ids = trace.classes, trace.object_ids
-    decimals = view.config.evaluation.score_decimals
     cs = protocol.predictions
     rows = []
     for e in range(cs.objects.size):
@@ -1067,7 +1085,7 @@ def _predictions(view: RunView, protocol: ProtocolResult) -> Table:
                 int(cs.repeats[e]),
                 classes[int(cs.truth[e]) - 1],
                 decision_label(int(cs.decisions[e]), classes),
-                number(round(float(cs.scores[e]), decimals)),
+                number(cs.scores[e]),
                 *(decision_label(int(b.decisions[e]), classes) for b in protocol.baselines),
             )
         )

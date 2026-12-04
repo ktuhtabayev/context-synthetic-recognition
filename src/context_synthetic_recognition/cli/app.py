@@ -759,7 +759,13 @@ def export_run(
         ),
     ] = None,
     decimals: Annotated[
-        int, typer.Option(help="Decimals in Markdown, LaTeX and the report.", min=0, max=15)
+        int,
+        typer.Option(
+            help="Decimals shown in Markdown, LaTeX and the report (display only: the values, "
+            "CSV, JSON and Excel cells are never rounded).",
+            min=0,
+            max=15,
+        ),
     ] = 4,
     dpi: Annotated[int, typer.Option(help="Resolution of the PNG figures.", min=50, max=600)] = 200,
     theme: Annotated[str, typer.Option(help="Figure colours: light or dark.")] = "light",
@@ -860,17 +866,24 @@ def validate(
         failed = [result for result in results if not result.passed]
         cells = sum(result.cells for result in results)
         largest = max(result.max_difference for result in results)
+        recorded = sum(len(result.recorded) for result in results)
         mark = "✓" if not failed else f"✗ {len(failed)} of {len(results)} checks failed"
+        if recorded:
+            mark += f"  ({recorded} recorded differences, ADR-097)"
         typer.echo(f"  {sheet:31s} {cells:5d} cells  max |Δ| {largest:.1e}  {mark}")
-        for result in results if details else failed:
+        for result in results if details else [r for r in results if r.recorded or not r.passed]:
             typer.echo(f"      {'✓' if result.passed else '✗'} {result.ref:9s} {result.what}")
             for mismatch in result.mismatches[:5]:
                 typer.echo(f"          {mismatch}")
+            for item in result.recorded:
+                typer.echo(f"          ≠ {item}")
     if report.kind == "experiment":
         typer.echo(
             "  (not compared: Overview, the input sheets Dataset, Quantitative, Nominal, and the "
             "worked examples on the check workbooks' data — validate the check workbooks for those)"
         )
+    if report.recorded:
+        typer.echo(f"  ≠ {len(report.recorded)} recorded differences: " + "; ".join(report.reasons))
     if not report.passed:
         typer.echo("validation FAILED", err=True)
         raise typer.Exit(EXIT_FAILED)

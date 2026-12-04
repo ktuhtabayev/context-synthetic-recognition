@@ -1,8 +1,9 @@
 """Metrics of the base operators (Step 2).
 
 A metric computes the distances between the rows of two matrices of unified values restricted to
-one feature subset. It rounds its result to ``decimals`` so that mathematically equal distances
-tie exactly (ADR-008).
+one feature subset. Its result is the IEEE-754 double the arithmetic gives, never rounded: the
+terms are added feature by feature in feature order (not by numpy's pairwise sum), so a distance
+is the same number whatever the shape or memory layout of the arrays (ADR-097).
 
 Registry :data:`METRICS`:
 
@@ -32,7 +33,7 @@ import numpy as np
 from pydantic import Field, field_validator
 from pydantic.dataclasses import dataclass as params_dataclass
 
-from context_synthetic_recognition.core.arrays import BoolArray, FloatArray, readonly
+from context_synthetic_recognition.core.arrays import BoolArray, FloatArray, ordered_sum, readonly
 from context_synthetic_recognition.core.registry import PARAMS_CONFIG, Registry
 from context_synthetic_recognition.errors import ConfigError
 
@@ -41,15 +42,14 @@ class Metric(Protocol):
     """Distances between the rows of ``A`` and the rows of ``B``."""
 
     def __call__(
-        self, A: FloatArray, B: FloatArray, quantitative: BoolArray, decimals: int, params: Any, /
+        self, A: FloatArray, B: FloatArray, quantitative: BoolArray, params: Any, /
     ) -> FloatArray:
-        """Return the (len(A), len(B)) matrix of distances, rounded to ``decimals``.
+        """Return the (len(A), len(B)) matrix of distances (not rounded, ADR-097).
 
         Args:
             A: Unified values of the target objects (columns = the operator's feature subset).
             B: Unified values of the reference objects (same columns).
             quantitative: Which of the columns belong to set I.
-            decimals: Rounding of the distances.
             params: The metric's validated parameters (``None`` if it has none) — or, for a
                 metric with a fit step, what that step returned.
         """
@@ -124,11 +124,6 @@ def traits_of(metric: Metric) -> MetricTraits:
     return found if isinstance(found, MetricTraits) else MetricTraits()
 
 
-def round_distances(values: FloatArray, decimals: int) -> FloatArray:
-    """Round distances to ``decimals`` (numpy: round half to even of x·10^decimals, ADR-020)."""
-    return np.round(values, decimals)
-
-
 def _pairs(A: FloatArray, B: FloatArray) -> FloatArray:
     return np.zeros((A.shape[0], B.shape[0]))
 
@@ -142,14 +137,14 @@ def _pairs(A: FloatArray, B: FloatArray) -> FloatArray:
     summary="ρ(x, y) = Σ_{j∈I} |x′ⱼ − y′ⱼ| + Σ_{j∈J} [xⱼ ≠ yⱼ] (default)",
 )
 def zhuravlyov(
-    A: FloatArray, B: FloatArray, quantitative: BoolArray, decimals: int, params: Any = None, /
+    A: FloatArray, B: FloatArray, quantitative: BoolArray, params: Any = None, /
 ) -> FloatArray:
     """Zhuravlyov metric on heterogeneous features — base operators ρ, ρ_I, ρ_J.
 
     ρ(x, y) = Σ_{j∈I} |x′ⱼ − y′ⱼ| + Σ_{j∈J} [xⱼ ≠ yⱼ], x′ the unified quantitative values.
-    As on the sheet *Zhuravlev Distances*, the quantitative part is rounded first and then the
-    sum. The terms are added feature by feature in feature order (the order of the workbook's
-    SUMPRODUCT), so equal inputs give bit-identical distances.
+    Each of the two sums adds its terms feature by feature in feature order (the order of the
+    workbook's SUMPRODUCT), and the distance is their sum, as in the formula. Nothing is rounded
+    (ADR-097); the nominal sum is a whole number, so ρ = ρ_I + ρ_J holds bit for bit.
     """
     del params
     quantitative_part = np.zeros((A.shape[0], B.shape[0]))
@@ -159,7 +154,7 @@ def zhuravlyov(
             quantitative_part += np.abs(A[:, j, None] - B[None, :, j])
         else:
             nominal_part += A[:, j, None] != B[None, :, j]
-    return round_distances(round_distances(quantitative_part, decimals) + nominal_part, decimals)
+    return quantitative_part + nominal_part
 
 
 @params_dataclass(frozen=True, config=PARAMS_CONFIG)
@@ -205,15 +200,14 @@ def weighted_zhuravlyov(
     A: FloatArray,
     B: FloatArray,
     quantitative: BoolArray,
-    decimals: int,
     params: WeightedZhuravlyovParams | None = None,
     /,
 ) -> FloatArray:
     """Zhuravlyov metric with feature weights.
 
     ρ_w(x, y) = Σ_{j∈I} wⱼ·|x′ⱼ − y′ⱼ| + Σ_{j∈J} wⱼ·[xⱼ ≠ yⱼ] with wⱼ = (weight of the feature's
-    type) · (weight of the feature). Rounded like the Zhuravlyov metric — the quantitative part
-    first, then the sum — so that with every weight 1 it is that metric bit for bit.
+    type) · (weight of the feature). Added like the Zhuravlyov metric — the two sums in feature
+    order, then their sum — so that with every weight 1 it is that metric bit for bit.
 
     Raises:
         ConfigError: ``feature_weights`` does not list one weight per feature of the operator.
@@ -231,7 +225,7 @@ def weighted_zhuravlyov(
         else:
             weight = chosen.nominal_weight * own[j]
             nominal_part += weight * (A[:, j, None] != B[None, :, j])
-    return round_distances(round_distances(quantitative_part, decimals) + nominal_part, decimals)
+    return quantitative_part + nominal_part
 
 
 # ---------------------------------------------------------------- HEOM and Gower
@@ -266,9 +260,7 @@ def fit_ranges(Z: FloatArray, quantitative: BoolArray, params: Any = None, /) ->
     summary="√(Σ_{j∈I} (|x′ⱼ − y′ⱼ| / rangeⱼ)² + Σ_{j∈J} [xⱼ ≠ yⱼ]) — Euclidean-overlap",
 )
 @traits(fit=fit_ranges)
-def heom(
-    A: FloatArray, B: FloatArray, quantitative: BoolArray, decimals: int, params: Ranges, /
-) -> FloatArray:
+def heom(A: FloatArray, B: FloatArray, quantitative: BoolArray, params: Ranges, /) -> FloatArray:
     """Heterogeneous Euclidean-Overlap Metric (Wilson & Martinez, 1997).
 
     HEOM(x, y) = √(Σⱼ dⱼ²) with dⱼ = |x′ⱼ − y′ⱼ| / rangeⱼ for j ∈ I (rangeⱼ over the training
@@ -281,7 +273,7 @@ def heom(
             total += np.square(np.abs(A[:, j, None] - B[None, :, j]) / params.spread[j])
         else:
             total += A[:, j, None] != B[None, :, j]
-    return round_distances(np.sqrt(total), decimals)
+    return np.sqrt(total)
 
 
 @METRICS.register(
@@ -289,9 +281,7 @@ def heom(
     summary="(Σ_{j∈I} |x′ⱼ − y′ⱼ| / rangeⱼ + Σ_{j∈J} [xⱼ ≠ yⱼ]) / n — Gower distance",
 )
 @traits(fit=fit_ranges)
-def gower(
-    A: FloatArray, B: FloatArray, quantitative: BoolArray, decimals: int, params: Ranges, /
-) -> FloatArray:
+def gower(A: FloatArray, B: FloatArray, quantitative: BoolArray, params: Ranges, /) -> FloatArray:
     """Gower distance (1 − Gower's general similarity coefficient, 1971).
 
     G(x, y) = (1/n)·Σⱼ dⱼ with dⱼ = |x′ⱼ − y′ⱼ| / rangeⱼ for j ∈ I (rangeⱼ over the training
@@ -305,7 +295,8 @@ def gower(
             total += np.abs(A[:, j, None] - B[None, :, j]) / params.spread[j]
         else:
             total += A[:, j, None] != B[None, :, j]
-    return round_distances(total / max(n, 1), decimals)
+    distances: FloatArray = total / max(n, 1)
+    return distances
 
 
 # ---------------------------------------------------------------- metrics on set I
@@ -318,14 +309,14 @@ def gower(
 )
 @traits(domain="quantitative")
 def manhattan(
-    A: FloatArray, B: FloatArray, quantitative: BoolArray, decimals: int, params: Any = None, /
+    A: FloatArray, B: FloatArray, quantitative: BoolArray, params: Any = None, /
 ) -> FloatArray:
     """Manhattan (city-block, L₁) distance: Σⱼ |x′ⱼ − y′ⱼ| over the quantitative features."""
     del quantitative, params
     total = _pairs(A, B)
     for j in range(A.shape[1]):
         total += np.abs(A[:, j, None] - B[None, :, j])
-    return round_distances(total, decimals)
+    return total
 
 
 @METRICS.register(
@@ -335,14 +326,14 @@ def manhattan(
 )
 @traits(domain="quantitative")
 def euclidean(
-    A: FloatArray, B: FloatArray, quantitative: BoolArray, decimals: int, params: Any = None, /
+    A: FloatArray, B: FloatArray, quantitative: BoolArray, params: Any = None, /
 ) -> FloatArray:
     """Euclidean (L₂) distance: √(Σⱼ (x′ⱼ − y′ⱼ)²) over the quantitative features."""
     del quantitative, params
     total = _pairs(A, B)
     for j in range(A.shape[1]):
         total += np.square(A[:, j, None] - B[None, :, j])
-    return round_distances(np.sqrt(total), decimals)
+    return np.sqrt(total)
 
 
 @METRICS.register(
@@ -352,14 +343,14 @@ def euclidean(
 )
 @traits(domain="quantitative")
 def chebyshev(
-    A: FloatArray, B: FloatArray, quantitative: BoolArray, decimals: int, params: Any = None, /
+    A: FloatArray, B: FloatArray, quantitative: BoolArray, params: Any = None, /
 ) -> FloatArray:
     """Chebyshev (maximum, L∞) distance: maxⱼ |x′ⱼ − y′ⱼ| over the quantitative features."""
     del quantitative, params
     largest = _pairs(A, B)
     for j in range(A.shape[1]):
         np.maximum(largest, np.abs(A[:, j, None] - B[None, :, j]), out=largest)
-    return round_distances(largest, decimals)
+    return largest
 
 
 @params_dataclass(frozen=True, config=PARAMS_CONFIG)
@@ -381,7 +372,6 @@ def minkowski(
     A: FloatArray,
     B: FloatArray,
     quantitative: BoolArray,
-    decimals: int,
     params: MinkowskiParams | None = None,
     /,
 ) -> FloatArray:
@@ -391,7 +381,7 @@ def minkowski(
     total = _pairs(A, B)
     for j in range(A.shape[1]):
         total += np.abs(A[:, j, None] - B[None, :, j]) ** p
-    return round_distances(total ** (1.0 / p), decimals)
+    return total ** (1.0 / p)
 
 
 @METRICS.register(
@@ -400,7 +390,7 @@ def minkowski(
 )
 @traits(domain="quantitative")
 def canberra(
-    A: FloatArray, B: FloatArray, quantitative: BoolArray, decimals: int, params: Any = None, /
+    A: FloatArray, B: FloatArray, quantitative: BoolArray, params: Any = None, /
 ) -> FloatArray:
     """Canberra distance: Σⱼ |x′ⱼ − y′ⱼ| / (|x′ⱼ| + |y′ⱼ|) over the quantitative features.
 
@@ -412,7 +402,7 @@ def canberra(
         difference = np.abs(A[:, j, None] - B[None, :, j])
         size = np.abs(A[:, j, None]) + np.abs(B[None, :, j])
         total += np.divide(difference, size, out=np.zeros_like(difference), where=size > 0.0)
-    return round_distances(total, decimals)
+    return total
 
 
 @METRICS.register(
@@ -421,23 +411,30 @@ def canberra(
 )
 @traits(domain="quantitative")
 def cosine(
-    A: FloatArray, B: FloatArray, quantitative: BoolArray, decimals: int, params: Any = None, /
+    A: FloatArray, B: FloatArray, quantitative: BoolArray, params: Any = None, /
 ) -> FloatArray:
     """Cosine distance: 1 − (x′·y′) / (‖x′‖·‖y′‖) over the quantitative features.
 
     It compares directions only and does not satisfy the triangle inequality. Two zero vectors
-    are at distance 0; a zero vector and a non-zero one at distance 1.
+    are at distance 0; a zero vector and a non-zero one at distance 1. The products and the
+    squared lengths are added feature by feature, and 1 − similarity is kept as computed: for
+    two vectors of the same direction it may differ from 0 in the last bits (ADR-097).
     """
     del quantitative, params
     product = _pairs(A, B)
+    squares_a = np.zeros(A.shape[0])
+    squares_b = np.zeros(B.shape[0])
     for j in range(A.shape[1]):
         product += A[:, j, None] * B[None, :, j]
-    length_a = np.sqrt(np.sum(np.square(A), axis=1))[:, None]
-    length_b = np.sqrt(np.sum(np.square(B), axis=1))[None, :]
+        squares_a += np.square(A[:, j])
+        squares_b += np.square(B[:, j])
+    length_a = np.sqrt(squares_a)[:, None]
+    length_b = np.sqrt(squares_b)[None, :]
     size = length_a * length_b
     similarity = np.divide(product, size, out=np.zeros_like(product), where=size > 0.0)
     similarity[(length_a == 0.0) & (length_b == 0.0)] = 1.0
-    return round_distances(np.clip(1.0 - similarity, 0.0, 2.0), decimals)
+    distances: FloatArray = 1.0 - similarity
+    return distances
 
 
 @dataclass(frozen=True, eq=False)
@@ -456,18 +453,33 @@ class Whitening:
 def fit_whitening(Z: FloatArray, quantitative: BoolArray, params: Any = None, /) -> Whitening:
     """Whitening matrix of the training covariance (fit step, ADR-050).
 
-    S is the sample covariance of the unified training values (divisor m − 1). Directions without
-    variance are left out, which is the Moore–Penrose inverse S⁺ when S is singular.
+    S is the sample covariance of the unified training values (divisor m − 1); the mean and the
+    products are added object by object in object order. Directions without variance are left
+    out, which is the Moore–Penrose inverse S⁺ when S is singular: an eigenvalue counts as zero
+    when it is at most λ_max·n·ε (the numerical rank of S, as ``numpy.linalg.matrix_rank``
+    decides it) — the one threshold of the computations, which decides which directions exist
+    and rounds no value (ADR-097).
     """
     del quantitative, params
     m, n = Z.shape
     if n == 0 or m < 2:
         return Whitening(np.zeros((n, 0)))
-    centred = Z - Z.mean(axis=0)
-    covariance = centred.T @ centred / (m - 1)
+    centred = Z - ordered_sum(Z, axis=0) / m
+    products = np.zeros((n, n))
+    for row in centred:
+        products += np.multiply.outer(row, row)
+    covariance = products / (m - 1)
     values, vectors = np.linalg.eigh(covariance)
     kept = values > max(float(values.max()), 0.0) * n * np.finfo(np.float64).eps
     return Whitening(vectors[:, kept] / np.sqrt(values[kept]))
+
+
+def _whitened(A: FloatArray, W: FloatArray) -> FloatArray:
+    """x′·W with the products added feature by feature in feature order (not by BLAS)."""
+    out = np.zeros((A.shape[0], W.shape[1]))
+    for j in range(A.shape[1]):
+        out += A[:, j, None] * W[None, j, :]
+    return out
 
 
 @METRICS.register(
@@ -476,14 +488,14 @@ def fit_whitening(Z: FloatArray, quantitative: BoolArray, params: Any = None, /)
 )
 @traits(domain="quantitative", fit=fit_whitening)
 def mahalanobis(
-    A: FloatArray, B: FloatArray, quantitative: BoolArray, decimals: int, params: Whitening, /
+    A: FloatArray, B: FloatArray, quantitative: BoolArray, params: Whitening, /
 ) -> FloatArray:
     """Mahalanobis distance: √((x′ − y′)ᵀ S⁺ (x′ − y′)) over the quantitative features.
 
     S is the covariance of the training objects (S⁺ its Moore–Penrose inverse when it is
     singular). Computed as the Euclidean distance of the whitened values x′·W, W·Wᵀ = S⁺.
     """
-    return euclidean(A @ params.matrix, B @ params.matrix, quantitative, decimals, None)
+    return euclidean(_whitened(A, params.matrix), _whitened(B, params.matrix), quantitative, None)
 
 
 # ---------------------------------------------------------------- a metric on set J
@@ -496,11 +508,11 @@ def mahalanobis(
 )
 @traits(domain="nominal")
 def hamming(
-    A: FloatArray, B: FloatArray, quantitative: BoolArray, decimals: int, params: Any = None, /
+    A: FloatArray, B: FloatArray, quantitative: BoolArray, params: Any = None, /
 ) -> FloatArray:
     """Hamming (overlap) distance: the number of nominal features on which x and y differ."""
     del quantitative, params
     total = _pairs(A, B)
     for j in range(A.shape[1]):
         total += A[:, j, None] != B[None, :, j]
-    return round_distances(total, decimals)
+    return total

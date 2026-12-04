@@ -81,6 +81,10 @@ class _Field:
         self.kind = str(variant.get("type", "json"))
         self.items = str(variant.get("items", {}).get("type", "")) if self.kind == "array" else ""
         self.widget: QWidget
+        self._full: float | None = None
+        """The real value last shown, in full (a spin box keeps four decimals)."""
+        self._shown: float | None = None
+        """What the spin box held right after it was given that value."""
         if self.kind == "boolean":
             box = QCheckBox()
             box.toggled.connect(form.edited)
@@ -125,6 +129,9 @@ class _Field:
             widget.setValue(widget.minimum() if value is None else int(value))
         elif isinstance(widget, QDoubleSpinBox):
             widget.setValue(widget.minimum() if value is None else float(value))
+            # the box keeps four decimals: the full value is given back while it is unchanged
+            self._full = None if value is None else float(value)
+            self._shown = widget.value()
         elif isinstance(widget, QLineEdit):
             if value is None:
                 widget.setText("")
@@ -149,7 +156,8 @@ class _Field:
                 return None
             return widget.value()
         if isinstance(widget, QDoubleSpinBox):
-            return widget.value()
+            unchanged = self._full is not None and widget.value() == self._shown
+            return self._full if unchanged else widget.value()
         assert isinstance(widget, QLineEdit)
         text = widget.text().strip()
         if not text:

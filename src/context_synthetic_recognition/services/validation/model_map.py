@@ -666,7 +666,7 @@ def _all_objects_summary(s: ExperimentSubject) -> Grid:
                 int(meta.b2_sizes[t, -1]),
                 s1,
                 s2,
-                round(s1 - s2, s.score_decimals),
+                s1 - s2,
                 d,
                 classes[t],
                 "✅" if d == classes[t] else "❌",

@@ -407,8 +407,10 @@ class DatasetPage(Page):
                         size=sizes[position], label=dataset.classes[position], share=share
                     )
                 )
+                facts[key].setToolTip(f"{share!r} %")  # the share with every digit
             else:
                 facts[key].setText("—")
+                facts[key].setToolTip("")
         facts["missing"].setText(tr("none"))
         facts["missing"].setToolTip(
             tr("A dataset with missing values is not loaded; the message names the cells.")

@@ -346,11 +346,11 @@ class NewObjectPage(Page):
         classes = view.trace.classes
         self.decision.setText(decision_text(demo.decision, classes))
         meta = demo.classification.meta
+        s1, s2 = float(meta.scores1[0]), float(meta.scores2[0])
         self.scores.setText(
-            tr("score₁ = |B1|/|K1| = {s1:.4f},  score₂ = |B2|/|K2| = {s2:.4f}").format(
-                s1=float(meta.scores1[0]), s2=float(meta.scores2[0])
-            )
+            tr("score₁ = |B1|/|K1| = {s1:.4f},  score₂ = |B2|/|K2| = {s2:.4f}").format(s1=s1, s2=s2)
         )
+        self.scores.setToolTip(f"score₁ = {s1!r};  score₂ = {s2!r}")  # every digit
         checks = theorem_rows(view)
         if demo.exclude is None:
             self.theorem.setText(tr("The class of the object is not an input of Ψ, D or R."))

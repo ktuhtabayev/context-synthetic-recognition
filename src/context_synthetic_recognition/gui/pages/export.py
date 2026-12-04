@@ -101,7 +101,9 @@ class ExportPage(Page):
         self.decimals = QSpinBox()
         self.decimals.setRange(0, 15)
         self.decimals.setValue(DEFAULT_DECIMALS)
-        self.decimals.setToolTip(tr("Decimals in Markdown, LaTeX and the report"))
+        self.decimals.setToolTip(
+            tr("Decimals shown in Markdown, LaTeX and the report; the values are not rounded")
+        )
         self.dpi = QSpinBox()
         self.dpi.setRange(50, 600)
         self.dpi.setValue(DPI)

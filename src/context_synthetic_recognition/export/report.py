@@ -198,8 +198,7 @@ def build_report(view: RunView, tables: TableSet | None = None) -> Report:
     blocks.append(
         Paragraph(
             f"Normalization: {trace.scaling.normalizer}, fitted on the training objects. "
-            f"Base operators: {operators}. Distances are rounded to "
-            f"{config.local_context.distance_decimals} decimals; neighbours are ordered by "
+            f"Base operators: {operators}. Distances are not rounded; neighbours are ordered by "
             "(distance, original index), the object itself excluded."
         )
     )

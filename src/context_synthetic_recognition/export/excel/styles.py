@@ -23,7 +23,7 @@ FONT_NAME = "Calibri"
 DEFAULT_SIZE = 12
 
 NUMBER = "0.0000"
-"""Real numbers show four decimals (the stored value keeps every digit)."""
+"""Real numbers show four decimals; the cell holds the full value (ADR-097)."""
 PERCENT = "0.0%"
 K_HEADER = '"k = "0'
 """A admissible k as a column header: ``k = 3``."""

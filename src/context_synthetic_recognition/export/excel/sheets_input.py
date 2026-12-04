@@ -63,7 +63,7 @@ def is_default_operators(view: RunView) -> bool:
 def integral(values: Any) -> bool:
     """Whether every value is a whole number (a nominal-only distance counts features)."""
     array = np.asarray(values, dtype=np.float64)
-    return bool(np.all(array == np.round(array)))
+    return bool(np.all(np.mod(array, 1.0) == 0.0))
 
 
 def object_span(view: RunView) -> str:
@@ -295,9 +295,7 @@ def parameters(book: Book) -> None:
 
     row += 1
     sheet.bar(row, 1, 3, "Other rules")
-    evaluation = config.evaluation
     positive = trace.classes[view.result.positive - 1]
-    decimals = config.local_context.distance_decimals
     row = _rows(
         sheet,
         row + 1,
@@ -308,9 +306,9 @@ def parameters(book: Book) -> None:
                 "Equal distances are ordered by the original index of the neighbour",
             ),
             (
-                "Distance rounding",
-                f"{decimals} decimals",
-                "So that mathematically equal distances tie exactly",
+                "Distances",
+                "not rounded",
+                "The values as computed; only equal values tie (ADR-097)",
             ),
             (
                 "Positive class (evaluation)",
@@ -370,9 +368,9 @@ def parameters(book: Book) -> None:
                 "text",
             ),
             (
-                "Score rounding",
-                f"{evaluation.score_decimals} decimals",
-                "score₁ − score₂ is rounded before AUC and ROC so that equal scores tie exactly",
+                "Scores",
+                "not rounded",
+                "score₁ − score₂ as computed; only equal values tie in AUC and ROC (ADR-097)",
                 "key",
                 "value_left",
                 "text",
@@ -628,7 +626,6 @@ def distances(book: Book) -> None:
         else f"Step 2 · Pairwise distances of the base operators — {labels}",
         m + 1,
     )
-    decimals = view.config.local_context.distance_decimals
     if m * m * len(operators) > book.options.max_matrix_cells:
         sheet.put(
             3,
@@ -672,9 +669,9 @@ def distances(book: Book) -> None:
             ),
             blocks,
             (
-                f"Distances are rounded to {decimals} decimals so that mathematically equal "
-                "distances "
-                "tie exactly. The diagonal (grey) is never used as a neighbour."
+                "Distances are not rounded: every cell holds the value as computed (the cell "
+                "format shows four decimals), and only equal values tie (ADR-097). The diagonal "
+                "(grey) is never used as a neighbour."
             ),
         ],
     )

@@ -345,6 +345,18 @@ def test_an_operator_with_its_own_normalization(loaded: MainWindow) -> None:
     assert page.operators.rows[1].normalizer_editor.is_unset()
 
 
+def test_a_real_setting_keeps_every_digit_the_page_does_not_show(loaded: MainWindow) -> None:
+    page, state = loaded.configure_page, loaded.state
+    additional = state.config.additional_features.model_copy(update={"alpha": 0.123456789})
+    state.set_config(state.config.model_copy(update={"additional_features": additional}))
+    assert page.alpha.value() == 0.1235  # the box shows four decimals
+    page.kappa.setValue(3)  # another change: the page writes the configuration again
+    assert state.config.additional_features.kappa == 3
+    assert state.config.additional_features.alpha == 0.123456789  # not the shown 0.1235 (ADR-097)
+    page.alpha.setValue(0.25)
+    assert state.config.additional_features.alpha == 0.25
+
+
 def test_editing_the_method(loaded: MainWindow) -> None:
     page, state = loaded.configure_page, loaded.state
     page.alpha.setValue(0.45)
@@ -447,12 +459,11 @@ def test_the_evaluation_settings(loaded: MainWindow) -> None:
     page.positive.setCurrentIndex(1)
     page.positive.activated.emit(1)
     assert state.config.evaluation.positive_class == 2
-    page.score_decimals.setValue(6)
-    page.distance_decimals.setValue(8)
     page.skip_empty.setChecked(False)
-    assert state.config.evaluation.score_decimals == 6
-    assert state.config.local_context.distance_decimals == 8
     assert not state.config.local_context.skip_empty_operators
+    # no setting rounds a value: the page has no decimals of distances or scores (ADR-097)
+    assert not hasattr(page, "score_decimals")
+    assert not hasattr(page, "distance_decimals")
     for name in ("resubstitution", "leave-one-out", "hold-out"):
         page.protocols.boxes[name].setChecked(False)
     assert "evaluation: choose at least one protocol" in page.config_problems()

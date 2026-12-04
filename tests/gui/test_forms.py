@@ -65,6 +65,18 @@ def test_a_form_reports_only_what_differs_from_the_defaults(qtbot: QtBot) -> Non
     assert form.values() == {}
 
 
+def test_a_real_value_keeps_every_digit_while_it_is_unchanged(qtbot: QtBot) -> None:
+    form = ParamForm(params_type(METRICS, "minkowski"))
+    qtbot.addWidget(form)
+    form.set_values({"p": 2.718281828459045})
+    spin = form.widget("p")
+    assert isinstance(spin, QDoubleSpinBox)
+    assert spin.value() == 2.7183  # the box shows four decimals
+    assert form.values() == {"p": 2.718281828459045}  # the configuration keeps them all (ADR-097)
+    spin.setValue(3.5)
+    assert form.values() == {"p": 3.5}
+
+
 def test_every_kind_of_field(qtbot: QtBot) -> None:
     kfold = ParamForm(params_type(PROTOCOLS, "stratified-k-fold"))
     hold_out = ParamForm(params_type(PROTOCOLS, "hold-out"))

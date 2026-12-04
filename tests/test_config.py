@@ -1,8 +1,11 @@
 """Typed configuration: defaults, presets, deviations from the article, formats, validation."""
 
+import json
+import logging
 from pathlib import Path
 
 import pytest
+import yaml
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -11,7 +14,9 @@ from context_synthetic_recognition.config import (
     AdditionalFeaturesConfig,
     ClassMeans,
     ConfigFormat,
+    EvaluationConfig,
     ExperimentConfig,
+    LocalContextConfig,
     OperatorConfig,
     PluginSpec,
     PresetName,
@@ -27,7 +32,8 @@ from context_synthetic_recognition.config import (
     preset,
     save_config,
 )
-from context_synthetic_recognition.config.io import format_for, from_data
+from context_synthetic_recognition.config.io import format_for, from_data, to_data
+from context_synthetic_recognition.config.models import REMOVED_KEYS
 from context_synthetic_recognition.errors import ConfigError
 
 from .conftest import CONFIGS, article_switches, excel_experiment
@@ -70,11 +76,65 @@ def test_default_operators_are_zhuravlyov_on_all_i_and_j() -> None:
 
 def test_numeric_conventions() -> None:
     config = ExperimentConfig()
-    assert config.local_context.distance_decimals == 10
     assert config.local_context.tie_break == "smaller-index"
-    assert config.rips.distance_decimals == 10
-    assert config.evaluation.score_decimals == 10
     assert config.evaluation.positive_class == 1
+    # no setting rounds a value (ADR-097)
+    dumped = json.dumps(to_data(config))
+    assert "decimals" not in dumped
+    assert REMOVED_KEYS == {
+        "rips": ("distance_decimals",),
+        "local_context": ("distance_decimals",),
+        "evaluation": ("score_decimals",),
+    }
+
+
+OLD_KEYS = {
+    "rips": {"distance_decimals": 10},
+    "local_context": {"distance_decimals": 8},
+    "evaluation": {"score_decimals": 6, "positive_class": 1},
+}
+
+
+def _warnings(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
+    return [r for r in caplog.records if r.levelno == logging.WARNING]
+
+
+def test_an_old_configuration_loads_with_one_warning(caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.WARNING):
+        config = from_data(OLD_KEYS)
+    assert config == ExperimentConfig()
+    (record,) = _warnings(caplog)
+    assert "ADR-097" in record.getMessage()
+    assert record.keys == [  # type: ignore[attr-defined]
+        "rips.distance_decimals",
+        "local_context.distance_decimals",
+        "evaluation.score_decimals",
+    ]
+    # the same from a file of an earlier version, and nothing to warn about without the keys
+    caplog.clear()
+    with caplog.at_level(logging.WARNING):
+        again = loads(yaml.safe_dump(OLD_KEYS), "yaml")
+        assert from_data({}) == again
+    assert len(_warnings(caplog)) == 1
+
+
+def test_an_old_section_loads_on_its_own_with_one_warning(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.WARNING):
+        rips = RIPSConfig.model_validate({"distance_decimals": 10, "training": "remaining"})
+        context = LocalContextConfig.model_validate({"distance_decimals": 10})
+        evaluation = EvaluationConfig.model_validate({"score_decimals": 10})
+    assert (rips, context, evaluation) == (RIPSConfig(), LocalContextConfig(), EvaluationConfig())
+    assert [r.keys for r in _warnings(caplog)] == [  # type: ignore[attr-defined]
+        ["rips.distance_decimals"],
+        ["local_context.distance_decimals"],
+        ["evaluation.score_decimals"],
+    ]
+    # the removed keys are no settings any more
+    assert "distance_decimals" not in RIPSConfig.model_fields
+    assert "distance_decimals" not in LocalContextConfig.model_fields
+    assert "score_decimals" not in EvaluationConfig.model_fields
 
 
 # ---------------------------------------------------------------- presets and deviations
@@ -220,7 +280,7 @@ def test_any_valid_setting_round_trips(
         ),
         ({"additional_features": {"class_means": "partial"}}, "additional_features.class_means"),
         ({"additional_features": {"centre": "final"}}, "additional_features.centre"),
-        ({"local_context": {"distance_decimals": 16}}, "local_context.distance_decimals"),
+        ({"local_context": {"decimals": 16}}, "local_context.decimals"),
         ({"local_context": {"operators": []}}, "local_context.operators"),
         ({"seed": -1}, "seed"),
         ({"schema_version": 1}, "schema_version"),

@@ -399,7 +399,6 @@ def roc(book: Book) -> None:
     trace = view.trace
     classes, ids = trace.classes, trace.object_ids
     positive = view.result.positive
-    decimals = view.config.evaluation.score_decimals
     protocols = view.result.protocols
     first, second = ("K1", "K2") if positive == K1_DECISION else ("K2", "K1")
     sheet = book.sheet(ROC, "evaluation")
@@ -413,7 +412,7 @@ def roc(book: Book) -> None:
     for index, protocol in enumerate(protocols):
         left = 1 + 8 * index
         predictions = protocol.predictions
-        curve = predictions.roc(positive, decimals)
+        curve = predictions.roc(positive)
         order = np.lexsort((predictions.objects, predictions.repeats))
         entries = int(order.size)
         longest = max(longest, entries)
@@ -435,7 +434,7 @@ def roc(book: Book) -> None:
                 left,
                 [
                     name,
-                    round(float(predictions.scores[e]), decimals),
+                    float(predictions.scores[e]),
                     classes[int(predictions.truth[e]) - 1],
                     float(curve.pairs_won[e]),
                 ],
@@ -481,7 +480,6 @@ def folds(book: Book, protocol: ProtocolResult) -> None:
     view = book.view
     trace = view.trace
     m, classes, ids = trace.m, trace.classes, trace.object_ids
-    decimals = view.config.evaluation.score_decimals
     baselines = protocol.baselines
     loo = protocol.protocol == LEAVE_ONE_OUT
     name = book.plan.protocols[protocol.protocol]
@@ -570,7 +568,7 @@ def folds(book: Book, protocol: ProtocolResult) -> None:
                     description,
                     float(fold.scores1[position]),
                     float(fold.scores2[position]),
-                    round(float(fold.scores[position]), decimals),
+                    float(fold.scores[position]),
                     decision_label(int(fold.decisions[position]), classes),
                 ],
                 styles,

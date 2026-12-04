@@ -235,10 +235,11 @@ def test_the_evaluation_tabs(article: StageRun) -> None:
         "confusion",
     ]
     (standard,) = tabs["standard-classifiers"].variants
-    assert standard.table.rows == (
-        ("SVM", 74.85, 50.68, 61.14),
-        ("Random Forest", 74.25, 56.45, 59.87),
+    assert standard.table.rows == (  # in full (ADR-097); the tab shows two decimals
+        ("SVM", 74.84939759036145, 50.682852807283766, 61.137440758293835),
+        ("Random Forest", 74.24698795180723, 56.449165402124436, 59.87361769352291),
     )
+    assert standard.decimals == 2
     assert len(tabs["all-results"].variants[0].table.rows) == 46
     per_object = {v.label: v for v in tabs["per-object"].variants}
     assert list(per_object) == list(LABELS.values())
@@ -256,7 +257,7 @@ def test_the_evaluation_tabs(article: StageRun) -> None:
     first = confusion.rows[0]
     assert first[:2] == (LABELS["German-336"], "SVM")
     assert sum(first[2:8]) == 664  # type: ignore[arg-type]
-    assert first[8] == 74.85
+    assert first[8] == 100 * (497 / 664)  # 497 of 664 correct, in full
 
 
 def test_a_single_split_has_no_comparison_tables(tmp_path: Path) -> None:
@@ -310,7 +311,7 @@ def test_the_training_and_test_tabs(article: StageRun) -> None:
     assert sample.cells[-1] is CellMeaning.CLASS
     results = training["training-results"].variants[0].table
     svm = next(r for r in results.rows if r[:2] == (LABELS["German-336"], "SVM"))
-    assert svm[2:] == (336, 83.63, 281, 0)
+    assert svm[2:] == (336, 100 * (281 / 336), 281, 0)  # 83.63 % shown, kept in full
 
     test = {t.key: t for t in parts.prediction_view(article.predictions)}
     assert list(test) == ["test-objects", "predictions", "predicted-classes"]

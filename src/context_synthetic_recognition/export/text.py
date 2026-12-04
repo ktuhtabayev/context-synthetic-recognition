@@ -1,9 +1,11 @@
 """Tables as text: CSV, JSON, Markdown and LaTeX.
 
-CSV and JSON keep every digit (they are data); Markdown and LaTeX round to a number of decimals
-(4 by default, like the workbook's ``0.0000`` cells) and write an undefined value as "—". The
-LaTeX renderer turns the article's notation (ρ_I, a₆, S₁₀, f_k(μ), θ/γ, …) into math mode and
-uses ``booktabs`` rules; long tables become ``longtable`` environments.
+CSV and JSON keep every digit (they are data: the shortest text that reads back as the same
+double); Markdown and LaTeX print a number with a number of decimals (4 by default, like the
+workbook's ``0.0000`` cells) and write an undefined value as "—". The values themselves are
+never rounded (ADR-097). The LaTeX renderer turns the article's notation (ρ_I, a₆, S₁₀, f_k(μ),
+θ/γ, …) into math mode and uses ``booktabs`` rules; long tables become ``longtable``
+environments.
 
 Files are UTF-8 with LF line endings (:func:`write_text`); CSV files also start with a byte-order
 mark, so that Excel reads them as UTF-8 (:func:`write_csv`, ADR-083).
@@ -18,7 +20,7 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
-from context_synthetic_recognition.export.tables import Cell, Table
+from context_synthetic_recognition.export.tables import Cell, Joined, Table
 from context_synthetic_recognition.notation import DASH
 
 DEFAULT_DECIMALS = 4
@@ -28,9 +30,11 @@ LONGTABLE_ROWS = 40
 
 
 def format_cell(value: Cell, decimals: int = DEFAULT_DECIMALS) -> str:
-    """A cell for reading: integers as they are, reals rounded, undefined as "—"."""
+    """A cell for reading: integers as they are, reals with ``decimals``, undefined as "—"."""
     if value is None:
         return DASH
+    if isinstance(value, Joined):
+        return value.separator.join(format_cell(v, decimals) for v in value.values)
     if isinstance(value, bool):
         return str(int(value))
     if isinstance(value, int):
@@ -67,15 +71,22 @@ def csv_rows(header: Sequence[Any], rows: Iterable[Sequence[Any]]) -> str:
     return buffer.getvalue()
 
 
+def full_text(value: Cell) -> str:
+    """A cell with every digit: a real as the shortest text that reads back as the same double."""
+    if value is None:
+        return ""
+    if isinstance(value, float):
+        return repr(value)
+    return str(value)
+
+
 def csv_text(table: Table) -> str:
     """The table as CSV: a header row, full precision, an empty cell for an undefined value."""
-    return csv_rows(
-        table.columns,
-        (
-            ["" if v is None else repr(v) if isinstance(v, float) else v for v in row]
-            for row in table.rows
-        ),
-    )
+    return csv_rows(table.columns, ([full_text(v) for v in row] for row in table.rows))
+
+
+def _json_cell(value: Cell) -> Any:
+    return list(value.values) if isinstance(value, Joined) else value
 
 
 def csv_bytes(text: str) -> bytes:
@@ -91,7 +102,7 @@ def table_data(table: Table) -> dict[str, Any]:
         "group": table.group,
         "note": table.note,
         "columns": list(table.columns),
-        "rows": [list(row) for row in table.rows],
+        "rows": [[_json_cell(v) for v in row] for row in table.rows],
     }
 
 

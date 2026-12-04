@@ -19,7 +19,7 @@ def scores(pred, y):
     return out
 
 def auc(score, y, pos=1):
-    score = [round(s, 10) for s in score]          # equal scores must tie exactly (0.5 − 2/3 vs 0 − 1/6)
+    # the scores as computed: only equal doubles tie (ADR-097; 0.5 − 2/3 and 0 − 1/6 do not)
     P = [s for s, t in zip(score, y) if t == pos]; N = [s for s, t in zip(score, y) if t != pos]
     return sum((1.0 if a > b else 0.5 if a == b else 0.0) for a in P for b in N) / (len(P) * len(N))
 

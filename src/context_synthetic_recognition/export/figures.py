@@ -704,16 +704,15 @@ def draw_margin_widths(ax: Axes, view: RunView, theme: Theme = LIGHT) -> None:
 def draw_roc(ax: Axes, view: RunView, protocol: ProtocolResult, theme: Theme = LIGHT) -> None:
     """ROC curve of the CS-model's score; the baselines are drawn as grey context."""
     result = view.result
-    decimals = view.config.evaluation.score_decimals
     style_axes(ax, theme, grid="both")
     # the chance diagonal is a reference threshold, hence dashed (gridlines stay solid)
     ax.plot([0, 1], [0, 1], color=theme.ink_muted, linewidth=1.0, linestyle=(0, (4, 3)))
     aucs = []
     for baseline in protocol.baselines:
-        curve = baseline.roc(result.positive, decimals)
+        curve = baseline.roc(result.positive)
         aucs.append(curve.auc)
         ax.plot(curve.fpr, curve.tpr, color=theme.context, linewidth=1.2, solid_capstyle="round")
-    curve = protocol.predictions.roc(result.positive, decimals)
+    curve = protocol.predictions.roc(result.positive)
     ax.plot(
         curve.fpr,
         curve.tpr,

@@ -10,8 +10,8 @@ Every setting is fixed here, before any run, and nothing is chosen on the test o
 - k-NN: the project's ``knn-vote`` baseline, majority vote with k = 3 and k = 5, on the
   quantitative features min–max scaled on the training sample, with the Euclidean, Chebyshev and
   Canberra metrics (the k-NN by metric table) and, where a split lists it, the Zhuravlyov metric
-  on all features (an extra row, in neither table). Distances are rounded to 10 decimals and equal
-  distances go to the smaller training index (ADR-008).
+  on all features (an extra row, in neither table). Distances are not rounded, and equal
+  distances — the same double — go to the smaller training index (ADR-097).
 
 Each method is fitted on the training sample only and classifies the test objects without their
 class: :mod:`.stages` runs the comparison in three stages (training, test, evaluation), and
@@ -28,7 +28,6 @@ from dataclasses import dataclass, field
 
 from context_synthetic_recognition.comparison.cs_model import CSModelResult
 from context_synthetic_recognition.comparison.settings import (
-    DISTANCE_DECIMALS,
     KNN_METRICS,
     METHOD_TITLES,
     SEED,
@@ -158,6 +157,5 @@ def comparison_config(spec: SplitSpec) -> ExperimentConfig:
         local_context=LocalContextConfig(
             normalizer=plugin("minmax"),
             operators=tuple(operators),
-            distance_decimals=DISTANCE_DECIMALS,
         ),
     )

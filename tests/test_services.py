@@ -59,7 +59,8 @@ def test_a_changed_cell_is_reported(tmp_path: Path) -> None:
         ("Zhuravlev Distances", "B5:K14"),
         ("Ψ(r) Binary Features", "B40:G49"),
     ]
-    assert failed[0].mismatches == ("C5: workbook 6.2 ≠ package 6.1621313645",)
+    # the package's distance is not rounded (ADR-097); the report shows 12 significant digits
+    assert failed[0].mismatches == ("C5: workbook 6.2 ≠ package 6.16213136449",)
     assert failed[1].mismatches == ("B40: workbook 'x' ≠ package 2",)
 
 

@@ -79,11 +79,11 @@ class BaseOperator:
         state = self.fit_step(Z[:, self.features], self.quantitative, self.params)
         return replace(self, state=state, fitted=True)
 
-    def distances(self, A: FloatArray, B: FloatArray, *, decimals: int) -> FloatArray:
+    def distances(self, A: FloatArray, B: FloatArray) -> FloatArray:
         """Distances between the rows of ``A`` and ``B`` (unified values of all features).
 
         Returns:
-            Matrix of shape (len(A), len(B)), rounded to ``decimals``.
+            Matrix of shape (len(A), len(B)) — the metric's values, not rounded (ADR-097).
 
         Raises:
             RuntimeError: The metric has a fit step and :meth:`fit` was not called.
@@ -100,7 +100,7 @@ class BaseOperator:
         rows = max(1, BLOCK_ELEMENTS // max(1, b.shape[0]))
         for start in range(0, a.shape[0], rows):
             stop = min(start + rows, a.shape[0])
-            out[start:stop] = self.metric(a[start:stop], b, self.quantitative, decimals, params)
+            out[start:stop] = self.metric(a[start:stop], b, self.quantitative, params)
         return out
 
 

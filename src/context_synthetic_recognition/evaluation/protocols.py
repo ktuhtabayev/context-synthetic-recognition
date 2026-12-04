@@ -419,9 +419,9 @@ class MethodPredictions:
         """Confusion counts and metrics over every entry."""
         return classification_metrics(self.truth, self.decisions, positive)
 
-    def roc(self, positive: int = 1, decimals: int = 10) -> RocCurve:
+    def roc(self, positive: int = 1) -> RocCurve:
         """AUC and ROC over every entry."""
-        return roc_curve(self.scores, self.truth, positive, decimals)
+        return roc_curve(self.scores, self.truth, positive)
 
     def repeat_metrics(self, positive: int = 1) -> list[ClassificationMetrics]:
         """Metrics of every repetition separately (repeated k-fold)."""

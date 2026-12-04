@@ -38,6 +38,7 @@ from context_synthetic_recognition.core.arrays import (
     FloatArray,
     as_float_matrix,
     freeze_fields,
+    ordered_sum,
 )
 from context_synthetic_recognition.core.registry import PARAMS_CONFIG, Registry
 
@@ -92,42 +93,58 @@ class RankScaling(Scaling):
     """Rank normalization: a value becomes its mid-rank among the training values.
 
     A training value with ``less`` smaller and ``equal`` equal training values (itself included)
-    is mapped to (less + (equal − 1)/2) / (m − 1): 0, 1/(m − 1), …, 1 when all values differ. A
-    value between two training values is interpolated linearly between their levels; a value
-    outside the training range gets the level of the nearest training value.
+    has the mid-rank R = less + (equal − 1)/2 and is mapped to R / (m − 1): 0, 1/(m − 1), …, 1
+    when all values differ. A value between two training values k₀ < x < k₁ with mid-ranks R₀, R₁
+    is interpolated linearly, x′ = (R₀ + t·(R₁ − R₀)) / (m − 1) with t = (x − k₀)/(k₁ − k₀); a
+    value outside the training range gets the level of the nearest training value.
+
+    Computed in this order and never bounded afterwards (ADR-097): t lies in [0, 1], the mid-ranks
+    are exact half-integers, so R₀ + t·(R₁ − R₀) never leaves [R₀, R₁] and the division comes
+    last — a new value never passes a training value, and a training value gets its own level
+    exactly.
     """
 
     knots: tuple[FloatArray, ...]
     """Per feature, the distinct training values in increasing order (empty for set J)."""
     levels: tuple[FloatArray, ...]
-    """Per feature, the unified value of each knot."""
+    """Per feature, the unified value of each knot: its mid-rank / (m − 1)."""
+    mid_ranks: tuple[FloatArray, ...]
+    """Per feature, the mid-rank R of each knot (a whole or a half number)."""
+    divisor: float = 1.0
+    """m − 1 (at least 1)."""
 
     def __post_init__(self) -> None:
         """Freeze the arrays."""
         super().__post_init__()
-        for values in (*self.knots, *self.levels):
+        for values in (*self.knots, *self.levels, *self.mid_ranks):
             values.setflags(write=False)
 
     def _unify(self, Z: FloatArray) -> FloatArray:
         for j in np.flatnonzero(self.quantitative & ~self.constant):
-            knots, levels = self.knots[j], self.levels[j]
-            # the training values on either side of each value: the interpolation is kept between
-            # their levels, which its rounding could otherwise overstep by one unit in the last
-            # place — and so reverse the order of a new value and a training value
-            below = np.clip(np.searchsorted(knots, Z[:, j], side="right") - 1, 0, knots.size - 1)
+            knots, ranks = self.knots[j], self.mid_ranks[j]
+            x = Z[:, j]
+            # k₀: the largest training value ≤ x (the first one for a value below the range)
+            found = np.searchsorted(knots, x, side="right") - 1
+            below = np.maximum(found, 0)
             above = np.minimum(below + 1, knots.size - 1)
-            Z[:, j] = np.clip(np.interp(Z[:, j], knots, levels), levels[below], levels[above])
+            inside = (found >= 0) & (found < knots.size - 1)
+            width = np.where(inside, knots[above] - knots[below], 1.0)
+            t = np.where(inside, (x - knots[below]) / width, 0.0)
+            Z[:, j] = (ranks[below] + t * (ranks[above] - ranks[below])) / self.divisor
         Z[:, self.quantitative & self.constant] = 0.0
         return Z
 
 
 @dataclass(frozen=True, eq=False)
 class UnitLengthScaling(Scaling):
-    """Unit-length normalization: x′ = x_I / ‖x_I‖₂ for every object (0 stays 0)."""
+    """Unit-length normalization: x′ = x_I / ‖x_I‖₂ for every object (0 stays 0).
+
+    The squares are added feature by feature in feature order (ADR-097).
+    """
 
     def _unify(self, Z: FloatArray) -> FloatArray:
         part = Z[:, self.quantitative]
-        length = np.sqrt(np.sum(np.square(part), axis=1))
+        length = np.sqrt(ordered_sum(np.square(part), axis=1))
         Z[:, self.quantitative] = part / np.where(length == 0.0, 1.0, length)[:, None]
         return Z
 
@@ -258,12 +275,18 @@ def zscore(
     """Standardization — Step 1 with x′ⱼ = (xⱼ − meanⱼ) / stdⱼ for j ∈ I.
 
     Mean and standard deviation are taken over the training objects (sample standard deviation
-    by default); 0 if the feature has no spread.
+    by default); 0 if the feature has no spread. Their sums add the objects one by one in object
+    order, so a feature's statistics do not depend on the other features (ADR-097).
     """
     ddof = (params or ZScoreParams()).ddof
     _, mask, part = _training(X, quantitative)
-    mean = part.mean(axis=0)
-    std = part.std(axis=0, ddof=ddof) if part.shape[0] > ddof else np.zeros(part.shape[1])
+    m = part.shape[0]
+    mean = ordered_sum(part, axis=0) / max(m, 1)
+    std = (
+        np.sqrt(ordered_sum(np.square(part - mean), axis=0) / (m - ddof))
+        if m > ddof
+        else np.zeros(part.shape[1])
+    )
     return _affine("z-score", mask, part, mean, std, {"mean": mean, "std": std})
 
 
@@ -307,7 +330,7 @@ def decimal_power(peak: float) -> int:
     """The smallest integer j with ``peak`` / 10ʲ < 1 (0 for ``peak`` = 0)."""
     if peak <= 0.0:
         return 0
-    j = int(np.floor(np.log10(peak))) + 1
+    j = 0  # decided by the comparisons below alone
     while peak / 10.0**j >= 1.0:
         j += 1
     while peak / 10.0 ** (j - 1) < 1.0:
@@ -355,17 +378,18 @@ def rank(X: FloatArray, quantitative: BoolArray, params: Any = None, /) -> RankS
     m = Z.shape[0]
     lo = _spread_out(mask, part.min(axis=0))
     hi = _spread_out(mask, part.max(axis=0))
+    divisor = float(max(m - 1, 1))
     knots: list[FloatArray] = []
-    levels: list[FloatArray] = []
+    ranks: list[FloatArray] = []
     for j in range(mask.size):
         if not mask[j]:
             knots.append(np.empty(0))
-            levels.append(np.empty(0))
+            ranks.append(np.empty(0))
             continue
         values, counts = np.unique(Z[:, j], return_counts=True)
         less = np.cumsum(counts) - counts
         knots.append(values)
-        levels.append((less + (counts - 1) / 2.0) / max(m - 1, 1))
+        ranks.append(less + (counts - 1) / 2.0)
     return RankScaling(
         normalizer="rank",
         quantitative=mask.copy(),
@@ -374,7 +398,9 @@ def rank(X: FloatArray, quantitative: BoolArray, params: Any = None, /) -> RankS
         constant=mask & (hi == lo),
         statistics={"min": lo, "max": hi},
         knots=tuple(knots),
-        levels=tuple(levels),
+        levels=tuple(r / divisor for r in ranks),
+        mid_ranks=tuple(ranks),
+        divisor=divisor,
     )
 
 

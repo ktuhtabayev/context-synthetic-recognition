@@ -555,8 +555,8 @@ def run_stages(
 
 
 def percent(value: float) -> float:
-    """A share as a percentage with two decimals."""
-    return round(100 * value, 2)
+    """A share as a percentage, 100·value, in full (the tables show two decimals, ADR-097)."""
+    return 100 * value
 
 
 def _feature_meanings(data: Dataset | UnlabelledSample) -> tuple[CellMeaning, ...]:

@@ -208,10 +208,6 @@
         <translation>T: R-IPS dan oldin ajratib qoʻyilgan obyektlarning identifikatorlari, vergul bilan ajratilgan (E₁ = E₀ ∖ T)</translation>
     </message>
     <message>
-        <source>Distances are rounded to this many decimals so that equal distances tie exactly</source>
-        <translation>Teng masofalar aynan mos kelishi uchun masofalar shuncha xonagacha yaxlitlanadi</translation>
-    </message>
-    <message>
         <source>Skip operators whose feature subset is empty</source>
         <translation>Alomatsiz operatorlarni oʻtkazib yuborish</translation>
     </message>
@@ -384,10 +380,6 @@
         <translation>rips va nested-cross-validation protokollarining oʻrgatuvchi va test tanlanmalari (3-taʼrif).</translation>
     </message>
     <message>
-        <source>Distance decimals</source>
-        <translation>Masofalardagi xonalar soni</translation>
-    </message>
-    <message>
         <source>Rule</source>
         <translation>Qoida</translation>
     </message>
@@ -418,10 +410,6 @@
     <message>
         <source>Positive class</source>
         <translation>Musbat sinf</translation>
-    </message>
-    <message>
-        <source>Score decimals</source>
-        <translation>Baholardagi xonalar soni</translation>
     </message>
     <message>
         <source>Name</source>
@@ -600,8 +588,8 @@
         <translation>Hech biri</translation>
     </message>
     <message>
-        <source>Decimals in Markdown, LaTeX and the report</source>
-        <translation>Markdown, LaTeX va hisobotdagi kasr xonalari soni</translation>
+        <source>Decimals shown in Markdown, LaTeX and the report; the values are not rounded</source>
+        <translation>Markdown, LaTeX va hisobotda koʻrsatiladigan kasr xonalari soni; qiymatlarning oʻzi yaxlitlanmaydi</translation>
     </message>
     <message>
         <source>Resolution of the PNG figures</source>

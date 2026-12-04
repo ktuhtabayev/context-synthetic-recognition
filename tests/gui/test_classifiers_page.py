@@ -15,6 +15,8 @@ from PySide6.QtWidgets import QApplication, QPushButton
 from pytestqt.qtbot import QtBot
 
 from context_synthetic_recognition.comparison import COMPARISON_SPLITS
+from context_synthetic_recognition.export.tables import Joined
+from context_synthetic_recognition.export.text import format_cell
 from context_synthetic_recognition.gui import workers
 from context_synthetic_recognition.gui.settings import Settings
 from context_synthetic_recognition.gui.window import MainWindow
@@ -226,21 +228,31 @@ def test_run_all_reproduces_todays_tables(window: MainWindow, qtbot: QtBot, tmp_
     assert tabs.current_key() == "standard-classifiers"
     standard_classifiers_table = tabs.tabs_by_key["standard-classifiers"].panel.table()
     assert standard_classifiers_table is not None
-    assert standard_classifiers_table.rows == (
-        ("SVM", 74.85, 50.68, 61.14),
-        ("Random Forest", 74.25, 56.45, 59.87),
+    assert standard_classifiers_table.rows == (  # in full; the tab shows two decimals (ADR-097)
+        ("SVM", 74.84939759036145, 50.682852807283766, 61.137440758293835),
+        ("Random Forest", 74.24698795180723, 56.449165402124436, 59.87361769352291),
     )
     knn_by_metric_table = tabs.tabs_by_key["knn-by-metric"].panel.table()
     assert knn_by_metric_table is not None
     assert knn_by_metric_table.rows[0] == (
         "Euclidean",
+        Joined((57.37951807228916, 60.09036144578314)),
+        Joined((58.421851289833086, 54.77996965098634)),
+        Joined((57.50394944707741, 59.87361769352291)),
+    )
+    assert [format_cell(c, 2) for c in knn_by_metric_table.rows[0][1:]] == [
         "57.38 / 60.09",
         "58.42 / 54.78",
         "57.50 / 59.87",
-    )
+    ]
     cs_model = tabs.tabs_by_key["cs-model"].panel.table()
     assert cs_model is not None
-    assert cs_model.rows[-1] == ("Zhuravlyov", "71.54 / 68.07", None, None)
+    assert cs_model.rows[-1] == (
+        "Zhuravlyov",
+        Joined((71.53614457831326, 68.07228915662651)),
+        None,
+        None,
+    )
     results = tabs.tabs_by_key["all-results"].panel.table()
     assert results is not None
     assert len(results.rows) == 46

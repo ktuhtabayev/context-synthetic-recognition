@@ -72,16 +72,19 @@ from context_synthetic_recognition.services.datasets import summarize
 FEATURE_SETS = ("all", "quantitative", "nominal")
 ORIGINAL_FEATURES = ("", "nominal")
 """The choices offered for the original features of Ψ(r): none, or all of set J."""
-SAME = 1e-9
-"""A spin box value this close to the configured one is the configured one."""
 _SEPARATORS = re.compile(r"[,;]")
 _SUBSCRIPT_DIGITS = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
 
 
-def _real(spin: QDoubleSpinBox, current: float) -> float:
-    """The spin box's value, or the configured value if the box only rounded it."""
+def _real(spin: QDoubleSpinBox, current: float, shown: float | None) -> float:
+    """The spin box's value, or the configured value in full while the box still shows it.
+
+    A spin box keeps four decimals; ``shown`` is what it held right after it was given the
+    configured value. Unless the value was changed since, the configuration keeps every digit of
+    its own value (ADR-097).
+    """
     value = spin.value()
-    return current if abs(value - current) < SAME else value
+    return current if value == shown else value
 
 
 def _problems(error: ValidationError) -> str:
@@ -286,6 +289,8 @@ class ConfigurePage(Page):
 
     def __init__(self, state: AppState, settings: Settings, parent: QWidget | None = None) -> None:
         """Build the page."""
+        self._shown: dict[str, float] = {}
+        """What the real-number spin boxes held right after the configuration was shown."""
         super().__init__(
             state,
             settings,
@@ -384,11 +389,6 @@ class ConfigurePage(Page):
         # ---- the local contexts
         self.normalizer = PluginEditor(NORMALIZERS)
         self.operators = OperatorsEditor()
-        self.distance_decimals = QSpinBox()
-        self.distance_decimals.setRange(0, 15)
-        self.distance_decimals.setToolTip(
-            tr("Distances are rounded to this many decimals so that equal distances tie exactly")
-        )
         self.skip_empty = QCheckBox(tr("Skip operators whose feature subset is empty"))
         self.operator_error = self._error_label()
         self.admissible_k = PluginEditor(K_STRATEGIES)
@@ -435,8 +435,6 @@ class ConfigurePage(Page):
         self.positive = QComboBox()
         self.positive.setEditable(True)
         self.positive.setToolTip(tr("The positive class of precision, recall and ROC"))
-        self.score_decimals = QSpinBox()
-        self.score_decimals.setRange(0, 15)
         self.name = QLineEdit()
         self.seed = QSpinBox()
         self.seed.setRange(0, 2_147_483_647)
@@ -477,7 +475,6 @@ class ConfigurePage(Page):
                 tr("Steps 2–3 · Base operators (metric × feature subset)"),
                 (None, self.operators),
                 (None, self.operator_error),
-                (tr("Distance decimals"), self.distance_decimals),
                 (None, self.skip_empty),
             )
         )
@@ -521,7 +518,6 @@ class ConfigurePage(Page):
                 (tr("Protocols"), self.protocols),
                 (tr("Baselines"), self.baselines),
                 (tr("Positive class"), self.positive),
-                (tr("Score decimals"), self.score_decimals),
             )
         )
         right.addWidget(
@@ -557,7 +553,7 @@ class ConfigurePage(Page):
             self.operators,
         ):
             editor.changed.connect(self.commit)
-        for spin in (self.distance_decimals, self.kappa, self.score_decimals, self.seed):
+        for spin in (self.kappa, self.seed):
             spin.valueChanged.connect(self.commit)
         for real in (self.alpha, self.delta, self.cr1):
             real.valueChanged.connect(self.commit)
@@ -652,7 +648,6 @@ class ConfigurePage(Page):
             context = config.local_context
             self.normalizer.set_spec(context.normalizer)
             self.operators.set_operators(context.operators)
-            self.distance_decimals.setValue(context.distance_decimals)
             self.skip_empty.setChecked(context.skip_empty_operators)
             self.admissible_k.set_spec(config.admissible_k)
             synthetic = config.synthetic_features
@@ -666,6 +661,11 @@ class ConfigurePage(Page):
             self.delta.setValue(additional.delta)
             self.kappa.setValue(additional.kappa)
             self.cr1.setValue(additional.cr1)
+            self._shown = {
+                "alpha": self.alpha.value(),
+                "delta": self.delta.value(),
+                "cr1": self.cr1.value(),
+            }
             self.majorizing_function.set_spec(additional.majorizing_function)
             self.class_means.setCurrentIndex(
                 self.class_means.findData(ClassMeans(additional.class_means).value)
@@ -675,7 +675,6 @@ class ConfigurePage(Page):
             self.protocols.set_specs(config.evaluation.protocols)
             self.baselines.set_specs(config.evaluation.baselines)
             self._fill_positive(config)
-            self.score_decimals.setValue(config.evaluation.score_decimals)
             self.name.setText(config.name)
             self.seed.setValue(config.seed)
         finally:
@@ -788,12 +787,10 @@ class ConfigurePage(Page):
                     training=self.rips_training.currentData(),
                     keep_blocked_cover=self.keep_blocked_cover.isChecked(),
                     test_sample=object_ids(self.test_sample.text(), known),
-                    distance_decimals=base.rips.distance_decimals,
                 ),
                 "local_context": LocalContextConfig(
                     normalizer=self.normalizer.spec(),
                     operators=self.operators.operators(),
-                    distance_decimals=self.distance_decimals.value(),
                     tie_break=base.local_context.tie_break,
                     skip_empty_operators=self.skip_empty.isChecked(),
                 ),
@@ -806,10 +803,10 @@ class ConfigurePage(Page):
                     zero_value=self.zero_value.isChecked(),
                 ),
                 "additional_features": AdditionalFeaturesConfig(
-                    alpha=_real(self.alpha, additional.alpha),
-                    delta=_real(self.delta, additional.delta),
+                    alpha=_real(self.alpha, additional.alpha, self._shown.get("alpha")),
+                    delta=_real(self.delta, additional.delta, self._shown.get("delta")),
                     kappa=self.kappa.value(),
-                    cr1=_real(self.cr1, additional.cr1),
+                    cr1=_real(self.cr1, additional.cr1, self._shown.get("cr1")),
                     majorizing_function=self.majorizing_function.spec(),
                     class_means=ClassMeans(self.class_means.currentData()),
                     majorizing_passes=self.passes.currentData(),
@@ -820,7 +817,6 @@ class ConfigurePage(Page):
                         "protocols": self.protocols.specs(),
                         "baselines": self.baselines.specs(),
                         "positive_class": self._positive_value(),
-                        "score_decimals": self.score_decimals.value(),
                     }
                 ),
             }

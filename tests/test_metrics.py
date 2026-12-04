@@ -1,6 +1,7 @@
 """The metrics of the base operators besides the Zhuravlyov metric, traits and fit steps (M7)."""
 
 import inspect
+import math
 
 import numpy as np
 import pytest
@@ -21,7 +22,6 @@ from context_synthetic_recognition.core.local_context.metrics import (
     Whitening,
     fit_ranges,
     fit_whitening,
-    round_distances,
     traits,
     traits_of,
     zhuravlyov,
@@ -55,7 +55,7 @@ def distances(name: str, A: np.ndarray, B: np.ndarray, mask: np.ndarray, **param
     metric = METRICS.get(name)
     values = METRICS.make_params(name, params)  # type: ignore[arg-type]
     fit = traits_of(metric).fit
-    return metric(A, B, mask, 10, values if fit is None else fit(B, mask, values))
+    return metric(A, B, mask, values if fit is None else fit(B, mask, values))
 
 
 def operators_of(metric: str, features: object = "all", **params: object) -> LocalContextConfig:
@@ -106,13 +106,13 @@ def test_no_metric_reads_a_class() -> None:
 
 
 def test_a_metric_without_declared_traits_is_heterogeneous_and_needs_no_fit() -> None:
-    def plain(A, B, quantitative, decimals, params):  # a plug-in written before M7
+    def plain(A, B, quantitative, params):  # a plug-in without declared traits
         return np.zeros((len(A), len(B)))
 
     assert traits_of(plain) == MetricTraits()
 
     @traits(domain="nominal")
-    def declared(A, B, quantitative, decimals, params):
+    def declared(A, B, quantitative, params):
         return np.zeros((len(A), len(B)))
 
     assert traits_of(declared) == MetricTraits("nominal", None, None)
@@ -127,14 +127,15 @@ ALL_I = np.ones(3, dtype=bool)
 
 def test_metrics_on_quantitative_features_by_hand() -> None:
     assert distances("manhattan", A, B, ALL_I).tolist() == [[2.0, 1.0, 1.5], [1.0, 1.0, 0.5]]
+    # the squares added in feature order, never rounded (ADR-097)
     assert distances("euclidean", A, B, ALL_I)[0].tolist() == [
-        round(2**0.5, 10),
-        round((0.0625 + 0.0625 + 0.25) ** 0.5, 10),
-        round(1.25**0.5, 10),
+        math.sqrt(1.0 + 0.0 + 1.0),
+        math.sqrt(0.0625 + 0.0625 + 0.25),
+        math.sqrt(0.0 + 0.25 + 1.0),
     ]
     assert distances("chebyshev", A, B, ALL_I).tolist() == [[1.0, 0.5, 1.0], [0.75, 0.5, 0.25]]
     assert distances("minkowski", A, B, ALL_I, p=1).tolist() == [[2.0, 1.0, 1.5], [1.0, 1.0, 0.5]]
-    assert distances("minkowski", A, B, ALL_I)[0, 0] == round(2 ** (1 / 3), 10)  # p = 3
+    assert distances("minkowski", A, B, ALL_I)[0, 0] == 2.0 ** (1.0 / 3.0)  # p = 3
     # |0 − 1|/1 + |0.5 − 0.5|/1 + |1 − 0|/1; a feature with 0 on both sides contributes 0
     assert distances("canberra", A, B, ALL_I)[0, 0] == 2.0
     assert distances("canberra", A, B, ALL_I)[1, 2] == 2.0  # 0.25/0.25 + 0.25/0.25 + 0/0 → 0
@@ -167,7 +168,7 @@ def test_hamming_counts_the_differing_nominal_features() -> None:
     mask = np.zeros(6, dtype=bool)
     ours = distances("hamming", X, X, mask)
     assert ours.tolist() == (distance.cdist(X, X, "hamming") * 6).round().tolist()
-    assert np.array_equal(ours, zhuravlyov(X, X, mask, 10, None))  # ρ_J is the same count
+    assert np.array_equal(ours, zhuravlyov(X, X, mask, None))  # ρ_J is the same count
 
 
 def test_manhattan_on_set_i_and_hamming_on_set_j_are_the_workbook_operators(
@@ -239,18 +240,14 @@ def test_heom_and_gower_by_hand() -> None:
         ranges.spread[0] = 1.0
     # x₁: |1 − 0|/4, |1 − 4|/4, |1 − 2|/4; x₂: [2 ≠ 1], [2 ≠ 2], [2 ≠ 1]; x₃ contributes 0
     assert distances("heom", new, train, QUANT)[0].tolist() == [
-        round((0.25**2 + 1) ** 0.5, 10),
+        math.sqrt(0.25**2 + 1.0),
         0.75,
-        round((0.25**2 + 1) ** 0.5, 10),
+        math.sqrt(0.25**2 + 1.0),
     ]
-    assert distances("gower", new, train, QUANT)[0].tolist() == [
-        round(1.25 / 3, 10),
-        0.25,
-        round(1.25 / 3, 10),
-    ]
+    assert distances("gower", new, train, QUANT)[0].tolist() == [1.25 / 3, 0.25, 1.25 / 3]
     # a new value outside the training range is not clipped: |8 − 0|/4 = 2
     assert distances("heom", new, train, QUANT)[1, 0] == 2.0
-    assert distances("gower", new, train, QUANT)[1, 0] == round(2 / 3, 10)
+    assert distances("gower", new, train, QUANT)[1, 0] == 2.0 / 3.0
     assert (
         distances("gower", np.empty((2, 0)), np.empty((3, 0)), np.zeros(0, bool)).tolist()
         == [[0.0] * 3] * 2
@@ -263,7 +260,7 @@ def test_gower_is_the_zhuravlyov_metric_over_n_on_minmax_values() -> None:
     Z[0, :2], Z[1, :2] = 0.0, 1.0  # every quantitative feature spans [0, 1]
     mask = np.array([True, True, False])
     assert distances("gower", Z, Z, mask) == pytest.approx(
-        zhuravlyov(Z, Z, mask, 10, None) / 3, abs=1e-10
+        zhuravlyov(Z, Z, mask, None) / 3, abs=1e-15
     )
 
 
@@ -297,7 +294,7 @@ def test_weighted_zhuravlyov_with_unit_weights_is_the_zhuravlyov_metric_bit_for_
     Z[:, ~quantitative] = np.round(Z[:, ~quantitative])
     assert np.array_equal(
         distances("weighted-zhuravlyov", Z, Z, quantitative),
-        zhuravlyov(Z, Z, quantitative, 10, None),
+        zhuravlyov(Z, Z, quantitative, None),
     )
 
 
@@ -313,13 +310,18 @@ def test_metric_axioms(name: str, X: np.ndarray, quantitative: np.ndarray) -> No
     Z[:, ~mask] = np.round(Z[:, ~mask])  # nominal codes
     D = distances(name, Z, Z, mask)
     assert np.array_equal(D, D.T)  # symmetry, bit for bit
+    assert np.all(np.isfinite(D))
+    if name == "cosine":
+        # 1 − x·y/(‖x‖·‖y‖) is kept as computed (ADR-097): the products and the lengths round in
+        # the last bit, so an object's distance to itself, or to an object of the same direction,
+        # can be a few units in the last place away from 0 — on either side
+        assert np.all(np.abs(np.diag(D)) <= 16 * np.finfo(np.float64).eps)
+        assert np.all(D + 16 * np.finfo(np.float64).eps >= 0.0)
+        return  # a dissimilarity of directions, not a metric
     assert np.all(np.diag(D) == 0.0)
     assert np.all(D >= 0.0)
-    assert np.all(np.isfinite(D))
-    assert np.array_equal(D, round_distances(D, 10))  # rounded, so equal distances tie exactly
-    if name != "cosine":  # a dissimilarity of directions, not a metric
-        for k in range(len(Z)):  # triangle inequality up to the rounding
-            assert np.all(D[:, [k]] + D[[k], :] + 1e-8 >= D), name
+    for k in range(len(Z)):  # the triangle inequality, up to the last bits of the arithmetic
+        assert np.all(D[:, [k]] + D[[k], :] + 1e-12 >= D), name
 
 
 # ---------------------------------------------------------------- operators: domain and fit
@@ -370,12 +372,12 @@ def test_an_operator_with_a_fit_step_must_be_fitted_on_the_training_sample() -> 
     assert not operator.fitted
     train = np.array([[0.0, 1.0, 5.0], [4.0, 2.0, 7.0]])
     with pytest.raises(RuntimeError, match="operator ρ\\*: the metric 'heom' needs its training"):
-        operator.distances(train, train, decimals=10)
+        operator.distances(train, train)
     fitted = operator.fit(train)
     assert fitted is not operator
     assert fitted.fitted
     assert fitted.state.spread.tolist() == [4.0, np.inf, 2.0]
-    assert fitted.distances(train, train, decimals=10)[0, 1] == round(3**0.5, 10)
+    assert fitted.distances(train, train)[0, 1] == math.sqrt(1.0 + 1.0 + 1.0)
     # a metric without a fit step is returned as it is
     default, _ = resolve_operators(LocalContextConfig(), NAMES, QUANT)
     assert default[0].fit_step is None
@@ -390,12 +392,12 @@ def test_blocked_distances_equal_one_pass_for_a_fitted_metric(
     for name in ("mahalanobis", "heom"):
         (operator,), _ = resolve_operators(operators_of(name), NAMES, np.ones(3, dtype=bool))
         operator = operator.fit(Z)
-        whole = operator.distances(Z, Z, decimals=10)
+        whole = operator.distances(Z, Z)
         with monkeypatch.context() as patch:
             patch.setattr(
                 "context_synthetic_recognition.core.local_context.operators.BLOCK_ELEMENTS", 50
             )
-            assert np.array_equal(operator.distances(Z, Z, decimals=10), whole)
+            assert np.array_equal(operator.distances(Z, Z), whole)
 
 
 # ---------------------------------------------------------------- the pipeline

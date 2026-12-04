@@ -8,17 +8,47 @@ presets and the settings that deviate from the article.
 
 Pluggable components are :class:`PluginSpec` values (registry name + parameters). Their
 parameters are validated by the component's own parameter type when the pipeline resolves them.
+
+No setting rounds a computed value (ADR-097). The keys that did so in earlier versions —
+:data:`REMOVED_KEYS` — are still accepted in a file or a run folder: they are ignored, with one
+warning.
 """
 
 from __future__ import annotations
 
+import logging
 from enum import StrEnum
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
 
+logger = logging.getLogger(__name__)
+
 SCHEMA_VERSION = 2
 """Version of the configuration format."""
+
+REMOVED_KEYS: dict[str, tuple[str, ...]] = {
+    "rips": ("distance_decimals",),
+    "local_context": ("distance_decimals",),
+    "evaluation": ("score_decimals",),
+}
+"""Keys of earlier versions, by section, that rounded distances and scores (removed, ADR-097)."""
+
+
+def _without_removed(data: dict[str, Any], keys: tuple[str, ...], prefix: str) -> list[str]:
+    """Drop ``keys`` from ``data`` in place; return the dotted names of those it had."""
+    found = [key for key in keys if key in data]
+    for key in found:
+        del data[key]
+    return [f"{prefix}{key}" for key in found]
+
+
+def warn_removed_keys(names: list[str]) -> None:
+    """The one warning about ignored keys of earlier versions (ADR-097)."""
+    logger.warning(
+        "configuration keys of an earlier version ignored: values are no longer rounded (ADR-097)",
+        extra={"keys": names},
+    )
 
 
 class ConfigModel(BaseModel):
@@ -106,8 +136,16 @@ class RIPSConfig(ConfigModel):
     blocking makes r(S) negative)."""
     test_sample: tuple[str, ...] = ()
     """T: object ids held out before R-IPS (E₁ = E₀ ∖ T); empty by default."""
-    distance_decimals: int = Field(10, ge=0, le=15)
-    """Distances are rounded to this many decimals so that equal distances tie exactly."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _ignore_removed_keys(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            data = dict(data)
+            found = _without_removed(data, REMOVED_KEYS["rips"], "rips.")
+            if found:
+                warn_removed_keys(found)
+        return data
 
     @field_validator("test_sample")
     @classmethod
@@ -157,12 +195,21 @@ class LocalContextConfig(ConfigModel):
     min–max to [0; 1] by default."""
     operators: tuple[OperatorConfig, ...] = Field(default_factory=_default_operators, min_length=1)
     """Base operators; one synthetic feature per (operator, admissible k)."""
-    distance_decimals: int = Field(10, ge=0, le=15)
-    """Distances are rounded to this many decimals so that equal distances tie exactly."""
     tie_break: Literal["smaller-index"] = "smaller-index"
-    """Equal distances: the neighbour with the smaller original index comes first."""
+    """Equal distances (equal IEEE-754 doubles — distances are never rounded, ADR-097): the
+    neighbour with the smaller original index comes first."""
     skip_empty_operators: bool = True
     """Drop (with a warning) operators whose feature subset is empty for the dataset (ADR-007)."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _ignore_removed_keys(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            data = dict(data)
+            found = _without_removed(data, REMOVED_KEYS["local_context"], "local_context.")
+            if found:
+                warn_removed_keys(found)
+        return data
 
     @field_validator("operators")
     @classmethod
@@ -233,8 +280,16 @@ class EvaluationConfig(ConfigModel):
     """Plain k-NN majority vote per operator and k."""
     positive_class: int | str = 1
     """Label of the positive class for the confusion matrix, precision/recall and ROC."""
-    score_decimals: int = Field(10, ge=0, le=15)
-    """Scores score₁ − score₂ are rounded before AUC/ROC so that equal scores tie exactly."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _ignore_removed_keys(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            data = dict(data)
+            found = _without_removed(data, REMOVED_KEYS["evaluation"], "evaluation.")
+            if found:
+                warn_removed_keys(found)
+        return data
 
 
 class OutputConfig(ConfigModel):
@@ -265,3 +320,21 @@ class ExperimentConfig(ConfigModel):
     seed: int = Field(42, ge=0)
     """Seed of every random choice (splits of randomised protocols)."""
     output: OutputConfig = Field(default_factory=OutputConfig)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _ignore_removed_keys(cls, data: Any) -> Any:
+        """Drop the keys of :data:`REMOVED_KEYS` from every section, with one warning."""
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        found: list[str] = []
+        for section, keys in REMOVED_KEYS.items():
+            part = data.get(section)
+            if isinstance(part, dict):
+                part = dict(part)
+                found += _without_removed(part, keys, f"{section}.")
+                data[section] = part
+        if found:
+            warn_removed_keys(found)
+        return data
